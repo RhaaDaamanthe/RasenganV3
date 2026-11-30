@@ -43,8 +43,60 @@ header {
     font-weight: 600;
 }
 
-.nav-links a:hover {
-    color: #e76d0a;
+.navbar .nav-links a:not(.welcome-message) {
+    position: relative;
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 8px;
+    transition: color 0.2s ease, background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Trait doré qui se déploie depuis le centre au survol */
+.navbar .nav-links a:not(.welcome-message)::after {
+    content: "";
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 2px;
+    height: 2px;
+    border-radius: 2px;
+    background: #ffb627;
+    transform: scaleX(0);
+    transition: transform 0.25s ease;
+}
+
+.navbar .nav-links a:not(.welcome-message):hover,
+.navbar .nav-links a:not(.welcome-message):focus-visible {
+    color: #fff;
+    background-color: rgba(231, 109, 10, 0.28);
+    box-shadow: 0 6px 18px rgba(231, 109, 10, 0.35);
+    transform: translateY(-2px);
+}
+
+.navbar .nav-links a:not(.welcome-message):hover::after,
+.navbar .nav-links a:not(.welcome-message):focus-visible::after {
+    transform: scaleX(1);
+}
+
+/* Page courante : pastille orange pleine (le trait reste caché) */
+.navbar .nav-links a.active,
+.navbar .nav-links a.active:hover {
+    color: #fff;
+    background-color: #e76d0a;
+}
+
+.navbar .nav-links a.active::after {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .navbar .nav-links a:not(.welcome-message) {
+        transition: none;
+    }
+
+    .navbar .nav-links a:not(.welcome-message):hover {
+        transform: none;
+    }
 }
 
 .navbar .menu-burger {
