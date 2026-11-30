@@ -134,7 +134,7 @@
     <div class="catalogue2">
         {% if paginatedCards is empty %}
             <div class="no-results">
-                <p>😔 Aucune carte trouvée avec ces critères.</p>
+                <p>Aucune carte trouvée</p>
                 {% if search or selectedRarity or selectedSection %}
                     <a href="{{ path(app.request.attributes.get('_route'), {'id': user.id}) }}">Réinitialiser les filtres</a>
                 {% else %}

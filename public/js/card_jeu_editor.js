@@ -244,7 +244,18 @@
 
     el.numero.addEventListener('input', redessiner);
     el.nom.addEventListener('input', redessiner);
-    el.rarete.addEventListener('change', redessiner);
+    // Chaque rareté a sa propre numérotation : on propose son prochain numéro libre, et
+    // on rend son numéro d'origine à une carte modifiée qui revient à sa rareté.
+    const rareteInitiale = el.rarete.value;
+    const numeroInitial = el.numero.value;
+    el.rarete.addEventListener('change', () => {
+        if (el.rarete.value === rareteInitiale && rareteInitiale !== '') {
+            el.numero.value = numeroInitial;
+        } else if (el.rarete.value !== '') {
+            el.numero.value = (cfg.numeros || {})[el.rarete.value] || 1;
+        }
+        redessiner();
+    });
     el.jeu.addEventListener('change', redessiner);
 
     // ------------------------------------------------------------------ Souris, doigt, clavier

@@ -44,7 +44,7 @@ final class CardJeuEditeurController extends AbstractController
             return $this->redirectToRoute('app_card_jeu_index');
         }
 
-        $carte = (new CardJeu())->setNumero($this->cartes->findProchainNumero());
+        $carte = new CardJeu(); // numéro proposé par le JS une fois la rareté choisie
         $form = $this->createForm(CardJeuEditeurType::class, $carte, [
             'raretes_disponibles' => $this->composer->raretesDisponibles(),
         ]);
@@ -176,6 +176,8 @@ final class CardJeuEditeurController extends AbstractController
         foreach ($config['raretes'] as $id => $rarete) {
             $config['raretes'][$id]['cadre'] = $this->packages->getUrl($rarete['cadre']);
         }
+
+        $config['numeros'] = $this->cartes->findProchainsNumeros();
 
         $composition = $carte->getComposition();
         $config['initial'] = $composition !== null ? [

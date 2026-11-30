@@ -17,18 +17,26 @@ class CardJeuRepository extends ServiceEntityRepository
     }
 
     /**
-     * Prochain numéro libre (plus grand numéro + 1), commun à tous les jeux, pour pré-remplir
-     * l'éditeur. Les numéros ne sont jamais réattribués : un trou laissé par une suppression
-     * reste un trou.
+     * Prochain numéro libre de chaque rareté (plus grand numéro + 1), commun à tous les
+     * jeux, pour pré-remplir l'éditeur. Les numéros ne sont jamais réattribués : un trou
+     * laissé par une suppression reste un trou. Une rareté absente commence à 1.
+     *
+     * @return array<int, int> id de rareté => prochain numéro
      */
-    public function findProchainNumero(): int
+    public function findProchainsNumeros(): array
     {
-        $max = $this->createQueryBuilder('c')
-            ->select('MAX(c.numero)')
+        $lignes = $this->createQueryBuilder('c')
+            ->select('IDENTITY(c.rarity) AS rarete, MAX(c.numero) AS maximum')
+            ->groupBy('c.rarity')
             ->getQuery()
-            ->getSingleScalarResult();
+            ->getArrayResult();
 
-        return (int) $max + 1;
+        $numeros = [];
+        foreach ($lignes as $ligne) {
+            $numeros[(int) $ligne['rarete']] = (int) $ligne['maximum'] + 1;
+        }
+
+        return $numeros;
     }
 
     /** @return CardJeu[] cartes dont l'image est générée par l'éditeur */

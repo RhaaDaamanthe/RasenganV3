@@ -2,7 +2,7 @@
 
 ## Le projet
 
-**Rasengan V3** — application web Symfony 7.3 (PHP 8.2+) de collection de cartes à
+**Rasengan V3** (nom affiché : **RasenCards**) — application web Symfony 7.3 (PHP 8.2+) de collection de cartes à
 l'effigie d'animes et de films. Interface et données en français.
 
 Boucle de jeu :
@@ -229,7 +229,7 @@ l'attribut du contrôleur).
 
 ### Roue (drops)
 
-`WheelOdds::RARITY_WEIGHTS` = 40/35/20/5 (commune / rare / épique / légendaire) et un
+`WheelOdds::RARITY_WEIGHTS` = 42/35/20/3 (commune / rare / épique / légendaire) et un
 mode `RARITY_WEIGHTS_333` = 33/33/33/1. Les mythiques ne se tirent pas : elles se craftent.
 Les raretés sans carte disponible sont exclues avant le tirage ; l'attribution passe par
 `app_wheel_*_confirm`, qui délègue à `CardAttributionService::attribuer()`. Le rendu visuel
@@ -260,8 +260,8 @@ zoome sur un aperçu en direct, et le serveur assemble cadre + perso + textes.
   `app_card_jeu_editeur_edit` (`/admin/cartes-jeu/{id}/editer`), dans
   `CardJeuEditeurController` ; formulaire `CardJeuEditeurType` ; templates
   `templates/card_jeu_editeur/`.
-- `CardJeu::$numero` (numéro du médaillon, jamais réattribué : le prochain = max + 1, numérotation
-  commune à tous les jeux) et `CardJeu::$composition` (JSON `source`, `x`, `y`, `scale`) ; `isComposee()` vaut
+- `CardJeu::$numero` (numéro du médaillon, jamais réattribué : numérotation **par rareté**, commune à
+  tous les jeux ; l'éditeur propose max + 1 de la rareté choisie, `findProchainsNumeros()`) et `CardJeu::$composition` (JSON `source`, `x`, `y`, `scale`) ; `isComposee()` vaut
   vrai pour une carte générée. `app_card_jeu_edit` redirige ces cartes vers l'éditeur.
 - Mise en page (fenêtre, textes, halo, couleurs par rareté) : constantes de
   `CardJeuComposer`, transmises à `public/js/card_jeu_editor.js` qui dessine l'aperçu

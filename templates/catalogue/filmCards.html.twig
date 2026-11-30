@@ -153,7 +153,8 @@
                 {% endif %}
             {% else %}
                 <div class="no-results">
-                    <p>😔 Aucune carte trouvée avec ces critères.</p>
+                    <p>Aucune carte trouvée</p>
+                    <p>Essaie un autre nom, un surnom de l'œuvre ou une autre rareté.</p>
                     <a href="{{ path(app.request.attributes.get('_route'), app.request.attributes.get('_route_params')) }}">Réinitialiser les filtres</a>
                 </div>
             {% endfor %}
