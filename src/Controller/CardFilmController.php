@@ -6,6 +6,7 @@ use App\Entity\CardFilm;
 use App\Entity\Rarities;
 use App\Form\CardFilmType;
 use App\Repository\CardFilmRepository;
+use App\Service\CardComposer;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -120,6 +121,11 @@ final class CardFilmController extends AbstractController
     #[Route('/{id}/edit', name: 'app_card_film_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, CardFilm $cardFilm, EntityManagerInterface $entityManager): Response
     {
+        // Une carte générée par l'éditeur se modifie dans l'éditeur, qui régénère son image.
+        if ($cardFilm->isComposee()) {
+            return $this->redirectToRoute('app_card_film_editeur_edit', ['id' => $cardFilm->getId()]);
+        }
+
         $form = $this->createForm(CardFilmType::class, $cardFilm);
         $form->handleRequest($request);
 
@@ -155,9 +161,12 @@ final class CardFilmController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_card_film_delete', methods: ['POST'])]
-    public function delete(Request $request, CardFilm $cardFilm, EntityManagerInterface $entityManager): Response
+    public function delete(Request $request, CardFilm $cardFilm, EntityManagerInterface $entityManager, CardComposer $composer): Response
     {
         if ($this->isCsrfTokenValid('delete'.$cardFilm->getId(), $request->getPayload()->getString('_token'))) {
+
+            // Carte générée par l'éditeur : son image source part avec elle.
+            $composer->supprimer($cardFilm->getComposition()['source'] ?? null);
             
             // Suppression optionnelle du fichier physique
             $imagePath = $cardFilm->getImagePath();

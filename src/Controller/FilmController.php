@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Film;
 use App\Form\FilmType;
+use App\Service\CardComposer;
 use App\Service\RechercheTitre;
 use App\Repository\FilmRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -73,14 +74,24 @@ final class FilmController extends AbstractController
     }
 
     #[Route('/{id}/edit', name: 'app_film_edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, Film $film, EntityManagerInterface $entityManager): Response
+    public function edit(Request $request, Film $film, EntityManagerInterface $entityManager, CardComposer $composer): Response
     {
+        $ancienNom = $film->getNom();
         $form = $this->createForm(FilmType::class, $film);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->flush();
             $this->addFlash('success', 'Le film a été modifié avec succès !');
+
+            // Le nom du film est imprimé sur les cartes générées par l'éditeur : on les régénère.
+            if ($film->getNom() !== $ancienNom) {
+                $echecs = $composer->regenererComposees($film->getCards());
+                $entityManager->flush();
+                if ($echecs > 0) {
+                    $this->addFlash('error', sprintf('%d carte(s) n\'ont pas pu être régénérées : lancez app:cartes:regenerer.', $echecs));
+                }
+            }
             return $this->redirectToRoute('app_film_index', [], Response::HTTP_SEE_OTHER);
         }
 

@@ -1,14 +1,14 @@
 {#
-    Éditeur de carte jeu vidéo (partagé par la création et la modification).
-    Variables : form, config_editeur, button_label, image_actuelle (optionnelle).
-    Le JS (public/js/card_jeu_editor.js) dessine l'aperçu avec la même mise en page que
-    App\Service\CardJeuComposer et remplit les champs cachés du cadrage.
+    Éditeur de carte animé, film ou jeu vidéo (partagé par la création et la modification).
+    Variables : form, champ_titre, config_editeur, button_label, image_actuelle (optionnelle).
+    Le JS (public/js/card_editor.js) dessine l'aperçu avec la même mise en page que
+    App\Service\CardComposer et remplit les champs cachés du cadrage.
 #}
 {{ form_start(form, {'attr': {'class': 'editeur-carte', 'novalidate': 'novalidate', 'data-config': config_editeur|json_encode}}) }}
     <div class="editeur-colonne editeur-champs">
         {{ form_errors(form) }}
         {{ form_row(form.nom) }}
-        {{ form_row(form.jeu) }}
+        {{ form_row(form[champ_titre]) }}
         <div class="editeur-ligne">
             {{ form_row(form.rarity) }}
             {{ form_row(form.numero) }}

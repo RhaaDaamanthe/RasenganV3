@@ -12,6 +12,8 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class CardAnimeRepository extends ServiceEntityRepository
 {
+    use CarteComposeeTrait;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, CardAnime::class);

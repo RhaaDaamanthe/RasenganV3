@@ -2,9 +2,8 @@
 
 namespace App\Form;
 
-use App\Entity\CardJeu;
-use App\Entity\Jeu;
 use App\Entity\Rarities;
+use App\Enum\CardType;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -21,14 +20,17 @@ use Symfony\Component\Validator\Constraints\NotNull;
 use Symfony\Component\Validator\Constraints\Positive;
 
 /**
- * Formulaire de l'éditeur de cartes jeu vidéo : les champs de la carte, l'image du perso
- * et le cadrage (champs cachés remplis par `public/js/card_jeu_editor.js`).
+ * Formulaire de l'éditeur de cartes (option `type` : animé, film ou jeu vidéo) : les champs
+ * de la carte, l'image du perso et le cadrage (champs cachés remplis par `public/js/card_editor.js`).
  */
-class CardJeuEditeurType extends AbstractType
+class CardEditeurType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $raretes = $options['raretes_disponibles'];
+        /** @var CardType $type */
+        $type = $options['type'];
+        $libelle = $type->titleLabel();
 
         $builder
             ->add('nom', TextType::class, [
@@ -36,17 +38,17 @@ class CardJeuEditeurType extends AbstractType
                 'constraints' => [new NotBlank(message: 'Le nom est obligatoire.')],
                 'attr' => ['placeholder' => 'Ex : Sophie', 'maxlength' => 150, 'data-editeur' => 'nom'],
             ])
-            ->add('jeu', EntityType::class, [
-                'class' => Jeu::class,
+            ->add($type->titleProperty(), EntityType::class, [
+                'class' => $type->titleClass(),
                 'choice_label' => 'nom',
                 // Les surnoms de l'œuvre sont aussi cherchés par select_recherche.js.
                 'choice_attr' => fn ($titre) => $titre->getSurnoms() ? ['data-surnoms' => $titre->getSurnoms()] : [],
-                'label' => 'Jeu vidéo',
-                'placeholder' => 'Choisissez un jeu vidéo',
-                'constraints' => [new NotNull(message: 'Le jeu est obligatoire : son nom est écrit sur la carte.')],
-                'query_builder' => fn (EntityRepository $er) => $er->createQueryBuilder('j')->orderBy('j.nom', 'ASC'),
+                'label' => $libelle,
+                'placeholder' => 'Choisissez...',
+                'constraints' => [new NotNull(message: sprintf('Champ « %s » obligatoire : son nom est écrit sur la carte.', $libelle))],
+                'query_builder' => fn (EntityRepository $er) => $er->createQueryBuilder('t')->orderBy('t.nom', 'ASC'),
                 // Remplacé par un champ de recherche (public/js/select_recherche.js).
-                'attr' => ['data-editeur' => 'jeu', 'data-recherche' => 'Rechercher un jeu vidéo...'],
+                'attr' => ['data-editeur' => 'titre', 'data-recherche' => 'Rechercher par nom ou surnom...'],
             ])
             ->add('rarity', EntityType::class, [
                 'class' => Rarities::class,
@@ -65,7 +67,7 @@ class CardJeuEditeurType extends AbstractType
                 'label' => 'Numéro',
                 'required' => false,
                 'constraints' => [new Positive(message: 'Le numéro doit être positif.')],
-                'help' => 'Rempli avec le prochain numéro libre de la rareté choisie (numérotation par rareté, commune à tous les jeux). Laisser vide pour ne rien afficher.',
+                'help' => 'Rempli avec le prochain numéro libre de la rareté choisie (numérotation par rareté, commune à toute la famille, après les cartes existantes). Laisser vide pour ne rien afficher.',
                 'attr' => ['min' => 1, 'data-editeur' => 'numero'],
             ])
             ->add('image', FileType::class, [
@@ -98,8 +100,10 @@ class CardJeuEditeurType extends AbstractType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
+        // data_class est déduite de la carte passée au formulaire.
+        $resolver->setRequired('type');
+        $resolver->setAllowedTypes('type', CardType::class);
         $resolver->setDefaults([
-            'data_class' => CardJeu::class,
             'image_requise' => true,
             'raretes_disponibles' => [],
         ]);

@@ -103,6 +103,41 @@ enum CardType: string
         };
     }
 
+    /**
+     * @return class-string<Anime|Film|Jeu>
+     */
+    public function titleClass(): string
+    {
+        return match ($this) {
+            self::Anime => Anime::class,
+            self::Film => Film::class,
+            self::Jeu => Jeu::class,
+        };
+    }
+
+    /** Libellé de l'œuvre dans l'interface (« Animé », « Film », « Jeu vidéo »). */
+    public function titleLabel(): string
+    {
+        return match ($this) {
+            self::Anime => 'Animé',
+            self::Film => 'Film',
+            self::Jeu => 'Jeu vidéo',
+        };
+    }
+
+    /**
+     * Dossier public des images de cartes d'une rareté (« Communes ») :
+     * `images/Cartes/Communes`, `images/Cartes/Films_Communes`, `images/Cartes/Jeux_Communes`.
+     */
+    public function imageFolder(string $rareteLibelle): string
+    {
+        return 'images/Cartes/' . match ($this) {
+            self::Anime => '',
+            self::Film => 'Films_',
+            self::Jeu => 'Jeux_',
+        } . $rareteLibelle;
+    }
+
     public function titleOf(CardAnime|CardFilm|CardJeu $card): Anime|Film|Jeu|null
     {
         return match ($this) {

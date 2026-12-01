@@ -16,8 +16,11 @@
         </div>
 
         <div class="actions-header">
-            <a href="{{ path('app_card_film_new') }}" class="btn btn-action">
-                Créer une nouvelle carte
+            <a href="{{ path('app_card_film_editeur_new') }}" class="btn btn-action">
+                🎨 Créer avec l'éditeur
+            </a>
+            <a href="{{ path('app_card_film_new') }}" class="btn btn-secondary">
+                Importer une carte déjà montée
             </a>
 
             {# Barre de recherche fonctionnelle #}
@@ -49,7 +52,12 @@
                     </div>
 
                     <div class="admin-card-actions">
-                        <a href="{{ path('app_card_film_edit', {'id': card_film.id}) }}" class="btn btn-warning">Modifier</a>
+                        {% if card_film.composee %}
+                            <a href="{{ path('app_card_film_editeur_edit', {'id': card_film.id}) }}" class="btn btn-warning">Modifier</a>
+                        {% else %}
+                            <a href="{{ path('app_card_film_edit', {'id': card_film.id}) }}" class="btn btn-warning">Modifier</a>
+                            <a href="{{ path('app_card_film_editeur_edit', {'id': card_film.id}) }}" class="btn btn-secondary">Passer à l'éditeur</a>
+                        {% endif %}
                         <form method="post" action="{{ path('app_card_film_delete', {'id': card_film.id}) }}" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette carte ?');">
                             <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ card_film.id) }}">
                             <button type="submit" class="btn btn-danger">Supprimer</button>

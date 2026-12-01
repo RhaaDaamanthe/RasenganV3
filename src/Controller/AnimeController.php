@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Anime;
 use App\Form\AnimeType;
+use App\Service\CardComposer;
 use App\Service\RechercheTitre;
 use App\Repository\AnimeRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -73,14 +74,24 @@ final class AnimeController extends AbstractController
     }
 
     #[Route('/{id}/edit', name: 'app_anime_edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, Anime $anime, EntityManagerInterface $entityManager): Response
+    public function edit(Request $request, Anime $anime, EntityManagerInterface $entityManager, CardComposer $composer): Response
     {
+        $ancienNom = $anime->getNom();
         $form = $this->createForm(AnimeType::class, $anime);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->flush();
             $this->addFlash('success', 'L\'animé a été modifié avec succès !');
+
+            // Le nom de l'animé est imprimé sur les cartes générées par l'éditeur : on les régénère.
+            if ($anime->getNom() !== $ancienNom) {
+                $echecs = $composer->regenererComposees($anime->getCards());
+                $entityManager->flush();
+                if ($echecs > 0) {
+                    $this->addFlash('error', sprintf('%d carte(s) n\'ont pas pu être régénérées : lancez app:cartes:regenerer.', $echecs));
+                }
+            }
             return $this->redirectToRoute('app_anime_index', [], Response::HTTP_SEE_OTHER);
         }
 
