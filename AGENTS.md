@@ -117,7 +117,7 @@ Tests existants :
 
 ```
 src/
-  Controller/   23 contrôleurs, routes en attributs #[Route]
+  Controller/   24 contrôleurs, routes en attributs #[Route]
   Entity/       18 entités Doctrine
   Repository/   repositories Doctrine (DQL / QueryBuilder)
   Service/      logique métier réutilisable (voir plus bas)
