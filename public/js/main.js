@@ -37,6 +37,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Appliquer la fonction aux listes
     processList("anime-list");
     processList("film-list");
+    processList("jeu-list");
 
     // Gestion du clic sur les cartes pour redirection (main-catalogue)
     document.querySelectorAll(".main-catalogue .card").forEach((card) => {
