@@ -11,6 +11,8 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class CardFilmRepository extends ServiceEntityRepository
 {
+    use CarteComposeeTrait;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, CardFilm::class);

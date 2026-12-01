@@ -2,8 +2,8 @@
 
 namespace App\Command;
 
-use App\Repository\CardJeuRepository;
-use App\Service\CardJeuComposer;
+use App\Enum\CardType;
+use App\Service\CardComposer;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -12,16 +12,15 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Régénère l'image de toutes les cartes jeu vidéo créées avec l'éditeur, par exemple après
- * avoir remplacé un cadre (public/images/cadres/jeu/) ou modifié la mise en page dans
- * CardJeuComposer.
+ * Régénère l'image de toutes les cartes (animé, film, jeu vidéo) créées avec l'éditeur, par
+ * exemple après avoir remplacé un cadre (public/images/cadres/<famille>/) ou modifié la mise
+ * en page dans CardComposer.
  */
-#[AsCommand(name: 'app:cartes-jeu:regenerer', description: 'Régénère les images des cartes jeu vidéo créées avec l\'éditeur')]
-final class RegenererCartesJeuCommand extends Command
+#[AsCommand(name: 'app:cartes:regenerer', description: 'Régénère les images des cartes créées avec l\'éditeur')]
+final class RegenererCartesCommand extends Command
 {
     public function __construct(
-        private readonly CardJeuRepository $cartes,
-        private readonly CardJeuComposer $composer,
+        private readonly CardComposer $composer,
         private readonly EntityManagerInterface $em,
     ) {
         parent::__construct();
@@ -30,7 +29,10 @@ final class RegenererCartesJeuCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        $cartes = $this->cartes->findComposees();
+        $cartes = array_merge(...array_map(
+            fn (CardType $type) => $this->em->getRepository($type->cardClass())->findComposees(),
+            CardType::cases(),
+        ));
         if ($cartes === []) {
             $io->success('Aucune carte créée avec l\'éditeur.');
 

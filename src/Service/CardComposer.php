@@ -2,20 +2,26 @@
 
 namespace App\Service;
 
+use App\Entity\CardAnime;
+use App\Entity\CardFilm;
 use App\Entity\CardJeu;
 use App\Entity\Rarities;
+use App\Enum\CardType;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
- * Génère l'image des cartes jeu vidéo à partir d'un cadre (un PNG par rareté, fenêtre
- * transparente), de l'image du perso et des textes (nom, jeu, numéro).
+ * Génère l'image des cartes (animé, film, jeu vidéo) à partir d'un cadre (un PNG par famille
+ * et par rareté, fenêtre transparente), de l'image du perso et des textes (nom, œuvre, numéro).
+ *
+ * La mise en page est commune aux trois familles : seuls les cadres changent
+ * (`public/images/cadres/<famille>/<rareté>.png`, tous en LARGEUR × HAUTEUR).
  *
  * La mise en page est décrite par les constantes ci-dessous ; `configurationEditeur()` les
- * transmet telles quelles à l'éditeur JS (`public/js/card_jeu_editor.js`), qui dessine son
+ * transmet telles quelles à l'éditeur JS (`public/js/card_editor.js`), qui dessine son
  * aperçu avec les mêmes valeurs : l'aperçu et l'image générée correspondent.
  */
-class CardJeuComposer
+class CardComposer
 {
     /** Taille de la carte générée (celle des cadres). */
     public const LARGEUR = 1524;
@@ -33,7 +39,7 @@ class CardJeuComposer
      */
     public const TEXTES = [
         'nom' => ['taille' => 72, 'cx' => 750, 'cy' => 108, 'largeurMax' => 900],
-        'jeu' => ['taille' => 66, 'cx' => 665, 'cy' => 2000, 'largeurMax' => 820],
+        'titre' => ['taille' => 66, 'cx' => 665, 'cy' => 2000, 'largeurMax' => 820],
         'numero' => ['taille' => 64, 'cx' => 1325, 'cy' => 1910, 'largeurMax' => 160],
     ];
 
@@ -66,9 +72,7 @@ class CardJeuComposer
         Rarities::EVENT => ['cadre' => 'event', 'remplissage' => [255, 244, 252], 'halo' => [40, 8, 30], 'contour' => [220, 45, 165]],
     ];
 
-    /** Dossiers et fichiers, relatifs au dossier public. */
-    public const DOSSIER_CADRES = 'images/cadres/jeu';
-    public const DOSSIER_SOURCES = 'images/sources_jeu';
+    /** Police des textes, relative au dossier public. */
     public const POLICE = 'fonts/OPTICopperplate.otf';
 
     public function __construct(
@@ -78,28 +82,40 @@ class CardJeuComposer
 
     // ------------------------------------------------------------------ Cadres et raretés
 
-    /** Chemin public du cadre de la rareté, ou null si son PNG n'a pas encore été déposé. */
-    public function cadrePourRarete(?Rarities $rarete): ?string
+    /** Dossier public des cadres d'une famille (`images/cadres/anime`...). */
+    public static function dossierCadres(CardType $type): string
     {
-        return $rarete?->getId() !== null ? $this->cadrePourId($rarete->getId()) : null;
+        return 'images/cadres/' . $type->value;
+    }
+
+    /** Dossier public des images source envoyées dans l'éditeur (`images/sources_anime`...). */
+    public static function dossierSources(CardType $type): string
+    {
+        return 'images/sources_' . $type->value;
+    }
+
+    /** Chemin public du cadre de la rareté, ou null si son PNG n'a pas encore été déposé. */
+    public function cadrePourRarete(CardType $type, ?Rarities $rarete): ?string
+    {
+        return $rarete?->getId() !== null ? $this->cadrePourId($type, $rarete->getId()) : null;
     }
 
     /** @return int[] ids des raretés dont le cadre existe (les seules proposées dans l'éditeur) */
-    public function raretesDisponibles(): array
+    public function raretesDisponibles(CardType $type): array
     {
         return array_values(array_filter(
             array_keys(self::RARETES),
-            fn (int $id) => $this->cadrePourId($id) !== null,
+            fn (int $id) => $this->cadrePourId($type, $id) !== null,
         ));
     }
 
-    private function cadrePourId(int $rareteId): ?string
+    private function cadrePourId(CardType $type, int $rareteId): ?string
     {
         $nom = self::RARETES[$rareteId]['cadre'] ?? null;
         if ($nom === null) {
             return null;
         }
-        $chemin = self::DOSSIER_CADRES . '/' . $nom . '.png';
+        $chemin = self::dossierCadres($type) . '/' . $nom . '.png';
 
         return is_file($this->publicDir . '/' . $chemin) ? $chemin : null;
     }
@@ -108,13 +124,13 @@ class CardJeuComposer
      * Mise en page transmise à l'éditeur JS. Les chemins (cadres, police) sont relatifs au
      * dossier public : le contrôleur les convertit en URL.
      */
-    public function configurationEditeur(): array
+    public function configurationEditeur(CardType $type): array
     {
         $raretes = [];
-        foreach ($this->raretesDisponibles() as $id) {
+        foreach ($this->raretesDisponibles($type) as $id) {
             $def = self::RARETES[$id];
             $raretes[$id] = [
-                'cadre' => $this->cadrePourId($id),
+                'cadre' => $this->cadrePourId($type, $id),
                 'remplissage' => $def['remplissage'],
                 'halo' => $def['halo'],
                 'contour' => $def['contour'],
@@ -178,9 +194,9 @@ class CardJeuComposer
      *
      * @throws \RuntimeException image source ou cadre illisible
      */
-    public function composer(string $sourceAbsolue, Cadrage $cadrage, string $nom, ?string $jeu, ?int $numero, Rarities $rarete): \GdImage
+    public function composer(CardType $type, string $sourceAbsolue, Cadrage $cadrage, string $nom, ?string $titre, ?int $numero, Rarities $rarete): \GdImage
     {
-        $cadreChemin = $this->cadrePourRarete($rarete)
+        $cadreChemin = $this->cadrePourRarete($type, $rarete)
             ?? throw new \RuntimeException(sprintf('Aucun cadre pour la rareté « %s ».', $rarete->getLibelle()));
         $cadre = @imagecreatefrompng($this->publicDir . '/' . $cadreChemin)
             ?: throw new \RuntimeException('Cadre illisible : ' . $cadreChemin);
@@ -214,8 +230,8 @@ class CardJeuComposer
         // 3. Textes.
         $couleurs = self::RARETES[$rarete->getId()];
         $this->ecrire($carte, $nom, self::TEXTES['nom'], $couleurs);
-        if ($jeu !== null && $jeu !== '') {
-            $this->ecrire($carte, $jeu, self::TEXTES['jeu'], $couleurs);
+        if ($titre !== null && $titre !== '') {
+            $this->ecrire($carte, $titre, self::TEXTES['titre'], $couleurs);
         }
         if ($numero !== null) {
             $this->ecrire($carte, (string) $numero, self::TEXTES['numero'], $couleurs);
@@ -273,7 +289,7 @@ class CardJeuComposer
      *
      * @throws \RuntimeException fichier qui n'est pas une image
      */
-    public function enregistrerSource(UploadedFile $fichier): array
+    public function enregistrerSource(CardType $type, UploadedFile $fichier): array
     {
         $dimensions = @getimagesize($fichier->getPathname());
         if ($dimensions === false) {
@@ -282,9 +298,9 @@ class CardJeuComposer
 
         $extension = $fichier->guessExtension() ?: 'png';
         $nom = bin2hex(random_bytes(8)) . '.' . $extension;
-        $fichier->move($this->dossier(self::DOSSIER_SOURCES), $nom);
+        $fichier->move($this->dossier(self::dossierSources($type)), $nom);
 
-        return ['chemin' => self::DOSSIER_SOURCES . '/' . $nom, 'largeur' => $dimensions[0], 'hauteur' => $dimensions[1]];
+        return ['chemin' => self::dossierSources($type) . '/' . $nom, 'largeur' => $dimensions[0], 'hauteur' => $dimensions[1]];
     }
 
     /** @return array{0: int, 1: int} dimensions d'une image source déjà enregistrée */
@@ -303,8 +319,9 @@ class CardJeuComposer
      * La carte doit déjà avoir un id (il entre dans le nom du fichier). L'ancienne image
      * générée est supprimée si son chemin change (renommage, changement de rareté).
      */
-    public function generer(CardJeu $carte): string
+    public function generer(CardAnime|CardFilm|CardJeu $carte): string
     {
+        $type = CardType::fromCard($carte);
         $composition = $carte->getComposition()
             ?? throw new \LogicException('Cette carte n\'a pas de composition.');
         $rarete = $carte->getRarity()
@@ -314,15 +331,16 @@ class CardJeuComposer
         }
 
         $image = $this->composer(
+            $type,
             $this->publicDir . '/' . $composition['source'],
             new Cadrage($composition['x'], $composition['y'], $composition['scale']),
             (string) $carte->getNom(),
-            $carte->getJeu()?->getNom(),
+            $type->titleOf($carte)?->getNom(),
             $carte->getNumero(),
             $rarete,
         );
 
-        $dossier = 'images/Cartes/Jeux_' . $rarete->getLibelle();
+        $dossier = $type->imageFolder((string) $rarete->getLibelle());
         $chemin = $dossier . '/' . self::nomFichier((string) $carte->getNom(), $carte->getId());
         $destination = $this->dossier($dossier) . '/' . basename($chemin);
 
@@ -337,6 +355,32 @@ class CardJeuComposer
         $carte->setImagePath($chemin);
 
         return $chemin;
+    }
+
+    /**
+     * Régénère les cartes composées d'une liste (les autres sont ignorées), par exemple
+     * après le renommage de leur œuvre, dont le nom est imprimé sur la carte. Le flush
+     * reste à la charge de l'appelant.
+     *
+     * @param iterable<CardAnime|CardFilm|CardJeu> $cartes
+     *
+     * @return int nombre d'échecs
+     */
+    public function regenererComposees(iterable $cartes): int
+    {
+        $echecs = 0;
+        foreach ($cartes as $carte) {
+            if (!$carte->isComposee()) {
+                continue;
+            }
+            try {
+                $this->generer($carte);
+            } catch (\Throwable) {
+                ++$echecs;
+            }
+        }
+
+        return $echecs;
     }
 
     /** Supprime un fichier du dossier public (s'il existe). */

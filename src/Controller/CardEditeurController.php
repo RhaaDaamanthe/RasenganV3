@@ -2,11 +2,13 @@
 
 namespace App\Controller;
 
+use App\Entity\CardAnime;
+use App\Entity\CardFilm;
 use App\Entity\CardJeu;
-use App\Form\CardJeuEditeurType;
-use App\Repository\CardJeuRepository;
+use App\Enum\CardType;
+use App\Form\CardEditeurType;
 use App\Service\Cadrage;
-use App\Service\CardJeuComposer;
+use App\Service\CardComposer;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Asset\Packages;
@@ -19,34 +21,70 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Éditeur de cartes jeu vidéo : l'admin choisit l'image du perso, la place et la zoome
- * sur un aperçu en direct, puis le serveur génère l'image finale (cadre + perso + textes)
- * avec `CardJeuComposer`.
+ * Éditeur de cartes (animé, film, jeu vidéo) : l'admin choisit l'image du perso, la place et
+ * la zoome sur un aperçu en direct, puis le serveur génère l'image finale (cadre + perso +
+ * textes) avec `CardComposer`. Une action par famille, qui délègue au code commun.
  */
-#[Route('/admin/cartes-jeu')]
 #[IsGranted('ROLE_ADMIN')]
-final class CardJeuEditeurController extends AbstractController
+final class CardEditeurController extends AbstractController
 {
     public function __construct(
-        private readonly CardJeuComposer $composer,
+        private readonly CardComposer $composer,
         private readonly EntityManagerInterface $em,
-        private readonly CardJeuRepository $cartes,
         private readonly Packages $packages,
     ) {
     }
 
-    #[Route('/creer', name: 'app_card_jeu_editeur_new', methods: ['GET', 'POST'])]
-    public function nouvelle(Request $request): Response
+    #[Route('/admin/cartes-anime/creer', name: 'app_card_anime_editeur_new', methods: ['GET', 'POST'])]
+    public function nouvelleAnime(Request $request): Response
     {
-        if ($this->composer->raretesDisponibles() === []) {
-            $this->addFlash('error', 'Aucun cadre de carte n\'est installé (dossier public/' . CardJeuComposer::DOSSIER_CADRES . ').');
+        return $this->nouvelle($request, CardType::Anime);
+    }
 
-            return $this->redirectToRoute('app_card_jeu_index');
+    #[Route('/admin/cartes-film/creer', name: 'app_card_film_editeur_new', methods: ['GET', 'POST'])]
+    public function nouvelleFilm(Request $request): Response
+    {
+        return $this->nouvelle($request, CardType::Film);
+    }
+
+    #[Route('/admin/cartes-jeu/creer', name: 'app_card_jeu_editeur_new', methods: ['GET', 'POST'])]
+    public function nouvelleJeu(Request $request): Response
+    {
+        return $this->nouvelle($request, CardType::Jeu);
+    }
+
+    #[Route('/admin/cartes-anime/{id}/editer', name: 'app_card_anime_editeur_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function editerAnime(Request $request, CardAnime $carte): Response
+    {
+        return $this->editer($request, $carte);
+    }
+
+    #[Route('/admin/cartes-film/{id}/editer', name: 'app_card_film_editeur_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function editerFilm(Request $request, CardFilm $carte): Response
+    {
+        return $this->editer($request, $carte);
+    }
+
+    #[Route('/admin/cartes-jeu/{id}/editer', name: 'app_card_jeu_editeur_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function editerJeu(Request $request, CardJeu $carte): Response
+    {
+        return $this->editer($request, $carte);
+    }
+
+    private function nouvelle(Request $request, CardType $type): Response
+    {
+        $raretes = $this->composer->raretesDisponibles($type);
+        if ($raretes === []) {
+            $this->addFlash('error', 'Aucun cadre de carte n\'est installé (dossier public/' . CardComposer::dossierCadres($type) . ').');
+
+            return $this->redirectToRoute($this->routeListe($type));
         }
 
-        $carte = new CardJeu(); // numéro proposé par le JS une fois la rareté choisie
-        $form = $this->createForm(CardJeuEditeurType::class, $carte, [
-            'raretes_disponibles' => $this->composer->raretesDisponibles(),
+        $classe = $type->cardClass();
+        $carte = new $classe(); // numéro proposé par le JS une fois la rareté choisie
+        $form = $this->createForm(CardEditeurType::class, $carte, [
+            'type' => $type,
+            'raretes_disponibles' => $raretes,
         ]);
         $form->handleRequest($request);
 
@@ -55,11 +93,11 @@ final class CardJeuEditeurController extends AbstractController
             $fichier = $form->get('image')->getData();
 
             try {
-                $source = $this->composer->enregistrerSource($fichier);
+                $source = $this->composer->enregistrerSource($type, $fichier);
             } catch (\Throwable $e) {
                 $form->get('image')->addError(new FormError($e->getMessage()));
 
-                return $this->afficher('card_jeu_editeur/new.html.twig', $form, $carte);
+                return $this->afficher('card_editeur/new.html.twig', $form, $carte);
             }
 
             $carte->setQuantity($carte->getRarity()?->getQuantiteParDefaut() ?? 1);
@@ -80,31 +118,32 @@ final class CardJeuEditeurController extends AbstractController
                 $this->composer->supprimer($carte->getImagePath());
                 $this->addFlash('error', 'La carte n\'a pas pu être générée : ' . $e->getMessage());
 
-                return $this->afficher('card_jeu_editeur/new.html.twig', $form, $carte);
+                return $this->afficher('card_editeur/new.html.twig', $form, $carte);
             }
 
             $this->addFlash('success', sprintf('La carte « %s » a été créée.', $carte->getNom()));
 
-            return $this->redirectToRoute('app_card_jeu_index', [], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute($this->routeListe($type), [], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->afficher('card_jeu_editeur/new.html.twig', $form, $carte);
+        return $this->afficher('card_editeur/new.html.twig', $form, $carte);
     }
 
     /**
      * Recadrage / modification d'une carte. Une carte montée à la main (sans composition)
      * peut passer à l'éditeur, à condition d'envoyer l'image du perso.
      */
-    #[Route('/{id}/editer', name: 'app_card_jeu_editeur_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
-    public function editer(Request $request, CardJeu $carte): Response
+    private function editer(Request $request, CardAnime|CardFilm|CardJeu $carte): Response
     {
+        $type = CardType::fromCard($carte);
         $etaitComposee = $carte->isComposee();
         $ancienneComposition = $carte->getComposition();
         $ancienneImage = $carte->getImagePath();
 
-        $form = $this->createForm(CardJeuEditeurType::class, $carte, [
+        $form = $this->createForm(CardEditeurType::class, $carte, [
+            'type' => $type,
             'image_requise' => !$etaitComposee,
-            'raretes_disponibles' => $this->composer->raretesDisponibles(),
+            'raretes_disponibles' => $this->composer->raretesDisponibles($type),
         ]);
         $form->handleRequest($request);
 
@@ -115,7 +154,7 @@ final class CardJeuEditeurController extends AbstractController
 
             try {
                 if ($fichier !== null) {
-                    $nouvelleSource = $this->composer->enregistrerSource($fichier);
+                    $nouvelleSource = $this->composer->enregistrerSource($type, $fichier);
                     $source = $nouvelleSource;
                 } else {
                     [$largeur, $hauteur] = $this->composer->dimensionsSource($ancienneComposition['source']);
@@ -136,7 +175,7 @@ final class CardJeuEditeurController extends AbstractController
                 $this->addFlash('error', 'La carte n\'a pas pu être générée : ' . $e->getMessage());
                 $this->em->refresh($carte);
 
-                return $this->redirectToRoute('app_card_jeu_editeur_edit', ['id' => $carte->getId()]);
+                return $this->redirectToRoute('app_card_' . $type->value . '_editeur_edit', ['id' => $carte->getId()]);
             }
 
             if ($nouvelleSource !== null && $ancienneComposition !== null) {
@@ -145,10 +184,10 @@ final class CardJeuEditeurController extends AbstractController
 
             $this->addFlash('success', sprintf('La carte « %s » a été mise à jour.', $carte->getNom()));
 
-            return $this->redirectToRoute('app_card_jeu_index', [], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute($this->routeListe($type), [], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->afficher('card_jeu_editeur/edit.html.twig', $form, $carte, $ancienneImage);
+        return $this->afficher('card_editeur/edit.html.twig', $form, $carte, $ancienneImage);
     }
 
     /**
@@ -163,21 +202,27 @@ final class CardJeuEditeurController extends AbstractController
             $form->get('cadrageScale')->getData(),
         );
         $cadrage = $cadrage !== null && $cadrage->scale > 0
-            ? CardJeuComposer::borner($cadrage, $largeur, $hauteur)
-            : CardJeuComposer::cadrageParDefaut($largeur, $hauteur);
+            ? CardComposer::borner($cadrage, $largeur, $hauteur)
+            : CardComposer::cadrageParDefaut($largeur, $hauteur);
 
         return ['source' => $source, 'x' => $cadrage->x, 'y' => $cadrage->y, 'scale' => $cadrage->scale];
     }
 
-    private function afficher(string $template, FormInterface $form, CardJeu $carte, ?string $imageActuelle = null): Response
+    private function routeListe(CardType $type): string
     {
-        $config = $this->composer->configurationEditeur();
+        return 'app_card_' . $type->value . '_index';
+    }
+
+    private function afficher(string $template, FormInterface $form, CardAnime|CardFilm|CardJeu $carte, ?string $imageActuelle = null): Response
+    {
+        $type = CardType::fromCard($carte);
+        $config = $this->composer->configurationEditeur($type);
         $config['police'] = $this->packages->getUrl($config['police']);
         foreach ($config['raretes'] as $id => $rarete) {
             $config['raretes'][$id]['cadre'] = $this->packages->getUrl($rarete['cadre']);
         }
 
-        $config['numeros'] = $this->cartes->findProchainsNumeros();
+        $config['numeros'] = $this->em->getRepository($type->cardClass())->findProchainsNumeros();
 
         $composition = $carte->getComposition();
         $config['initial'] = $composition !== null ? [
@@ -190,6 +235,9 @@ final class CardJeuEditeurController extends AbstractController
         return $this->render($template, [
             'form' => $form,
             'carte' => $carte,
+            'champ_titre' => $type->titleProperty(),
+            'libelle_titre' => $type->titleLabel(),
+            'route_liste' => $this->routeListe($type),
             'image_actuelle' => $imageActuelle,
             'config_editeur' => $config,
         ], new Response(status: $form->isSubmitted() && !$form->isValid() ? 422 : 200));

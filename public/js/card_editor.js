@@ -1,8 +1,8 @@
 /**
- * Éditeur de carte jeu vidéo : aperçu en direct sur un <canvas>.
+ * Éditeur de carte (animé, film, jeu vidéo) : aperçu en direct sur un <canvas>.
  *
  * La mise en page (fenêtre, textes, halo, couleurs, bornes du cadrage) vient de
- * App\Service\CardJeuComposer via l'attribut data-config du formulaire : l'aperçu est
+ * App\Service\CardComposer via l'attribut data-config du formulaire : l'aperçu est
  * dessiné avec les mêmes valeurs que l'image générée par le serveur.
  *
  * Le cadrage est exprimé en pixels de la carte finale : coin haut-gauche de l'image (x, y)
@@ -28,7 +28,7 @@
 
     const el = {
         nom: champ('nom'),
-        jeu: champ('jeu'),
+        titre: champ('titre'),
         rarete: champ('rarete'),
         numero: champ('numero'),
         image: champ('image'),
@@ -57,7 +57,7 @@
         return { x: F.x + (F.w - image.naturalWidth * scale) / 2, y: F.y, scale };
     }
 
-    /** Même règle que CardJeuComposer::borner() : jamais de vide dans la fenêtre. */
+    /** Même règle que CardComposer::borner() : jamais de vide dans la fenêtre. */
     function borner(c) {
         const min = echelleMin();
         const scale = Math.min(Math.max(c.scale, min), min * cfg.zoomMax);
@@ -158,9 +158,9 @@
         }
         const couleurs = cfg.raretes[id];
         ecrire(el.nom.value.trim(), cfg.textes.nom, couleurs);
-        const optionJeu = el.jeu.selectedOptions[0];
-        if (el.jeu.value && optionJeu) {
-            ecrire(optionJeu.textContent.trim(), cfg.textes.jeu, couleurs);
+        const optionTitre = el.titre.selectedOptions[0];
+        if (el.titre.value && optionTitre) {
+            ecrire(optionTitre.textContent.trim(), cfg.textes.titre, couleurs);
         }
         if (el.numero.value !== '') {
             ecrire(el.numero.value, cfg.textes.numero, couleurs);
@@ -170,7 +170,7 @@
     const rgba = ([r, g, b], a = 1) => `rgba(${r}, ${g}, ${b}, ${a})`;
 
     /**
-     * Même algorithme que CardJeuComposer::ecrire() : taille réduite par pas de 2 points
+     * Même algorithme que CardComposer::ecrire() : taille réduite par pas de 2 points
      * tant que le texte dépasse, centrage sur la boîte englobante, halo en couches.
      * GD exprime les tailles en points à 96 dpi : 1 pt = 4/3 px.
      */
@@ -182,7 +182,7 @@
         let m;
         let largeur;
         do {
-            ctx.font = `${taille * 4 / 3}px "CarteJeu"`;
+            ctx.font = `${taille * 4 / 3}px "CartePolice"`;
             m = ctx.measureText(texte);
             largeur = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
         } while (largeur > zone.largeurMax && (taille -= 2) > 10);
@@ -220,7 +220,7 @@
         img.src = url;
     }
 
-    const police = new FontFace('CarteJeu', `url(${cfg.police})`);
+    const police = new FontFace('CartePolice', `url(${cfg.police})`);
     police.load().then((f) => {
         document.fonts.add(f);
         policePrete = true;
@@ -256,7 +256,7 @@
         }
         redessiner();
     });
-    el.jeu.addEventListener('change', redessiner);
+    el.titre.addEventListener('change', redessiner);
 
     // ------------------------------------------------------------------ Souris, doigt, clavier
 

@@ -6,7 +6,7 @@
     {{ parent() }}
     <link rel="stylesheet" href="{{ asset('css/styles.css') }}" />
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}" />
-    <link rel="stylesheet" href="{{ asset('css/card_jeu_editor.css') }}" />
+    <link rel="stylesheet" href="{{ asset('css/card_editor.css') }}" />
 {% endblock %}
 
 {% block body %}
@@ -21,10 +21,10 @@
             {% endif %}
         </div>
 
-        {{ include('card_jeu_editeur/_editeur.html.twig', {'button_label': 'Enregistrer et régénérer'}) }}
+        {{ include('card_editeur/_editeur.html.twig', {'button_label': 'Enregistrer et régénérer'}) }}
 
         <div class="card-form-footer">
-            <a href="{{ path('app_card_jeu_index') }}" class="btn btn-secondary">← Retour à la liste</a>
+            <a href="{{ path(route_liste) }}" class="btn btn-secondary">← Retour à la liste</a>
         </div>
     </div>
 </main>
@@ -33,5 +33,5 @@
 {% block javascripts %}
     {{ parent() }}
     <script src="{{ asset('js/select_recherche.js') }}"></script>
-    <script src="{{ asset('js/card_jeu_editor.js') }}"></script>
+    <script src="{{ asset('js/card_editor.js') }}"></script>
 {% endblock %}

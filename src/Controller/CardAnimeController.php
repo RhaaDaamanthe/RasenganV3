@@ -6,6 +6,7 @@ use App\Entity\CardAnime;
 use App\Entity\Rarities;
 use App\Form\CardAnimeType;
 use App\Repository\CardAnimeRepository;
+use App\Service\CardComposer;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -120,6 +121,11 @@ final class CardAnimeController extends AbstractController
     #[Route('/{id}/edit', name: 'app_card_anime_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, CardAnime $cardAnime, EntityManagerInterface $entityManager): Response
     {
+        // Une carte générée par l'éditeur se modifie dans l'éditeur, qui régénère son image.
+        if ($cardAnime->isComposee()) {
+            return $this->redirectToRoute('app_card_anime_editeur_edit', ['id' => $cardAnime->getId()]);
+        }
+
         $form = $this->createForm(CardAnimeType::class, $cardAnime);
         $form->handleRequest($request);
 
@@ -155,9 +161,12 @@ final class CardAnimeController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_card_anime_delete', methods: ['POST'])]
-    public function delete(Request $request, CardAnime $cardAnime, EntityManagerInterface $entityManager): Response
+    public function delete(Request $request, CardAnime $cardAnime, EntityManagerInterface $entityManager, CardComposer $composer): Response
     {
         if ($this->isCsrfTokenValid('delete'.$cardAnime->getId(), $request->getPayload()->getString('_token'))) {
+
+            // Carte générée par l'éditeur : son image source part avec elle.
+            $composer->supprimer($cardAnime->getComposition()['source'] ?? null);
             
             // Suppression optionnelle du fichier physique
             $imagePath = $cardAnime->getImagePath();

@@ -6,7 +6,7 @@ use App\Entity\CardJeu;
 use App\Entity\Rarities;
 use App\Form\CardJeuType;
 use App\Repository\CardJeuRepository;
-use App\Service\CardJeuComposer;
+use App\Service\CardComposer;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -161,7 +161,7 @@ final class CardJeuController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_card_jeu_delete', methods: ['POST'])]
-    public function delete(Request $request, CardJeu $cardJeu, EntityManagerInterface $entityManager, CardJeuComposer $composer): Response
+    public function delete(Request $request, CardJeu $cardJeu, EntityManagerInterface $entityManager, CardComposer $composer): Response
     {
         if ($this->isCsrfTokenValid('delete'.$cardJeu->getId(), $request->getPayload()->getString('_token'))) {
 
