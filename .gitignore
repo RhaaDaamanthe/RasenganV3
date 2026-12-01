@@ -29,3 +29,8 @@
 /public/images/sources_jeu/*
 !/public/images/sources_jeu/.gitkeep
 ###< images de contenu ###
+
+###> docker ###
+/docker/db/*
+!/docker/db/README.md
+###< docker ###
