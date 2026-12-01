@@ -36,7 +36,13 @@ PHP="C:/wamp64/bin/php/php8.4.15/php.exe"
 $PHP -d extension=pdo_pgsql -d extension=pgsql bin/console dbal:run-sql "SELECT 1"
 ```
 
-La base elle-même vient de `compose.yaml` (image `postgres:16-alpine`, port 5432).
+**Docker** : la prod tourne sur **MySQL**, et le code ne marche pas sur Postgres (table
+`user` non échappée, mot réservé). `docker compose up -d` lance MySQL 8.0
+(`app`/`app`, base `app`, port **3307** côté Windows) et un service `app` (PHP 8.4 +
+pdo_mysql + gd, image `docker/Dockerfile`, code monté en volume) sur http://localhost:8000.
+Un dump `.sql` déposé dans `docker/db/` est chargé au premier démarrage de la base ; sans
+dump, le service `app` crée les tables au démarrage (`doctrine:schema:update --force` ; les migrations
+ne savent pas construire une base vide).
 Sans serveur démarré, toute commande touchant la base échoue en `Connection refused` :
 c'est attendu, ce n'est pas un bug du code. Les commandes qui ne touchent pas la base
 (`about`, `debug:router`, `debug:container`, `lint:twig`, `cache:clear`) fonctionnent.

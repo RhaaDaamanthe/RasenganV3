@@ -1,0 +1,18 @@
+{
+  "enabledPlugins": {
+    "php-lsp@claude-plugins-official": true,
+    "frontend-design@claude-plugins-official": true,
+    "security-guidance@claude-plugins-official": true,
+    "commit-commands@claude-plugins-official": true,
+    "claude-md-management@claude-plugins-official": true,
+    "superpowers-symfony@superpowers-symfony": true
+  },
+  "extraKnownMarketplaces": {
+    "superpowers-symfony": {
+      "source": {
+        "source": "github",
+        "repo": "dev-toolings/superpowers-symfony"
+      }
+    }
+  }
+}

@@ -2,22 +2,36 @@
 services:
 ###> doctrine/doctrine-bundle ###
   database:
-    image: postgres:${POSTGRES_VERSION:-16}-alpine
+    image: mysql:8.0
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-app}
-      # You should definitely change the password in production
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-!ChangeMe!}
-      POSTGRES_USER: ${POSTGRES_USER:-app}
+      MYSQL_DATABASE: app
+      MYSQL_USER: app
+      MYSQL_PASSWORD: app
+      MYSQL_ROOT_PASSWORD: root
     healthcheck:
-      test: ["CMD", "pg_isready", "-d", "${POSTGRES_DB:-app}", "-U", "${POSTGRES_USER:-app}"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uapp", "-papp"]
+      interval: 5s
       timeout: 5s
-      retries: 5
-      start_period: 60s
+      retries: 20
     volumes:
-      - database_data:/var/lib/postgresql/data:rw
-      # You may use a bind-mounted host directory instead, so that it is harder to accidentally remove the volume and lose all your data!
-      # - ./docker/db/data:/var/lib/postgresql/data:rw
+      - database_data:/var/lib/mysql
+      # dump chargé au premier démarrage (voir docker/db/README.md)
+      - ./docker/db:/docker-entrypoint-initdb.d:ro
 ###< doctrine/doctrine-bundle ###
+
+  app:
+    build: ./docker
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - /app/var # cache propre au conteneur (le partager avec Windows casse cache:clear)
+    environment:
+      DATABASE_URL: "mysql://app:app@database:3306/app?serverVersion=8.0.32&charset=utf8mb4"
+    depends_on:
+      database:
+        condition: service_healthy
+    command: sh -c "composer install --no-interaction && php bin/console doctrine:schema:update --force --no-interaction && php -S 0.0.0.0:8000 -t public docker/router.php"
 
 volumes:
 ###> doctrine/doctrine-bundle ###
