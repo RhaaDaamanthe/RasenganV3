@@ -116,7 +116,7 @@ Tests existants :
 
 ```
 src/
-  Controller/   24 contrôleurs, routes en attributs #[Route]
+  Controller/   22 contrôleurs, routes en attributs #[Route]
   Entity/       17 entités Doctrine
   Repository/   repositories Doctrine (DQL / QueryBuilder)
   Service/      logique métier réutilisable (voir plus bas)
@@ -130,11 +130,13 @@ templates/        Twig, un dossier par domaine, tous étendent base.html.twig
 public/           point d'entrée index.php, css/, js/, images/
 ```
 
-Beaucoup de contrôleurs restent **épais** (collection, profil, CRUD des cartes...) : ne pas
+Beaucoup de contrôleurs restent **épais** (collection, profil...) : ne pas
 supposer qu'un service existe, vérifier avant. La roue, le catalogue, l'attribution
-manuelle et les mythiques ont été factorisés : chaque route garde son action dédiée
+manuelle, les mythiques et le CRUD des cartes (`CardController`) ont été factorisés : chaque route garde son action dédiée
 (`animeSpinCard`, `filmSpinCard`...) mais délègue à une méthode privée commune
-paramétrée par `CardType`.
+paramétrée par `CardType`. Les repositories de possession partagent `UserCardTrait`
+(`findByUserSorted()` : tri par rareté décroissante puis id de carte), à utiliser pour
+lister les cartes d'un joueur dans les trois familles.
 
 ### Familles de cartes (`App\Enum\CardType`)
 

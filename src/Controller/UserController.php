@@ -55,8 +55,8 @@ final class UserController extends AbstractController
 
         // RÉCUPÉRER LES CARTES DE L'UTILISATEUR
         $userCardAnimes = $userCardAnimeRepository->findByUserSorted($user);
-        $userCardFilms = $entityManager->getRepository(UserCardFilm::class)->findBy(['user' => $user]);
-        $userCardJeus = $entityManager->getRepository(UserCardJeu::class)->findBy(['user' => $user]);
+        $userCardFilms = $entityManager->getRepository(UserCardFilm::class)->findByUserSorted($user);
+        $userCardJeus = $entityManager->getRepository(UserCardJeu::class)->findByUserSorted($user);
 
         $userCards = [];
         $showcaseChoices = [];
