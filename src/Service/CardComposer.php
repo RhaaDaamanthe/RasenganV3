@@ -70,7 +70,7 @@ class CardComposer
                 Rarities::EPIQUE => ['numero' => ['cx' => 1262, 'cy' => 1940]],
                 // Bandeau orange biseauté, de x 100 à 840 et de y 1860 à 2020.
                 Rarities::LEGENDAIRE => [
-                    'titre' => ['taille' => 54, 'cx' => 465, 'cy' => 1940, 'largeurMax' => 680],
+                    'titre' => ['taille' => 54, 'cx' => 465, 'cy' => 1926, 'largeurMax' => 680],
                     'numero' => ['cx' => 1265, 'cy' => 1935],
                 ],
                 Rarities::MYTHIQUE => ['numero' => ['cx' => 1265, 'cy' => 1940]],

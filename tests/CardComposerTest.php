@@ -185,6 +185,15 @@ class CardComposerTest extends TestCase
         self::assertCount(3, $configurationFilm['couchesHalo']);
     }
 
+    public function testTitreAnimeLegendaireEstRemontePourUneOuDeuxLignes(): void
+    {
+        $titre = CardComposer::textes(CardType::Anime, Rarities::LEGENDAIRE)['titre'];
+
+        self::assertSame(1926, $titre['cy']);
+        self::assertSame(54, $titre['taille']);
+        self::assertSame(680, $titre['largeurMax']);
+    }
+
     /** @return iterable<array{CardType}> */
     public static function familles(): iterable
     {
