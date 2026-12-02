@@ -29,6 +29,8 @@ body {
     background-image: url(../images/bodyimage.png);
     background-repeat: no-repeat;
     background-size: cover;
+    /* Fond calé sur l'écran : sinon "cover" le ré-agrandit dès que main grandit (ex. ouverture des derniers drops). */
+    background-attachment: fixed;
     flex-grow: 1;
   }
 
