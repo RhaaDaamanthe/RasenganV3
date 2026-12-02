@@ -205,7 +205,10 @@ final class CardEditeurController extends AbstractController
             ? CardComposer::borner($type, $cadrage, $largeur, $hauteur)
             : CardComposer::cadrageParDefaut($type, $largeur, $hauteur);
 
-        return ['source' => $source, 'x' => $cadrage->x, 'y' => $cadrage->y, 'scale' => $cadrage->scale];
+        return [
+            'source' => $source, 'x' => $cadrage->x, 'y' => $cadrage->y, 'scale' => $cadrage->scale,
+            'titreDeuxLignes' => (bool) $form->get('titreDeuxLignes')->getData(),
+        ];
     }
 
     private function routeListe(CardType $type): string

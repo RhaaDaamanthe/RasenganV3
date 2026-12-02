@@ -229,6 +229,23 @@ class CardComposerTest extends TestCase
         $this->composer->composer(CardType::Jeu, __FILE__, new Cadrage(0, 0, 1), 'X', null, null, $this->rarete(999, 'Inconnue'));
     }
 
+    public function testCouperEnDeuxCoupeAuMilieu(): void
+    {
+        self::assertSame(['Assassination', 'Classroom'], CardComposer::couperEnDeux('Assassination Classroom'));
+        self::assertSame(['L\'Attaque', 'des Titans'], CardComposer::couperEnDeux('L\'Attaque des Titans'));
+        self::assertSame(['Naruto'], CardComposer::couperEnDeux('Naruto'));
+    }
+
+    public function testComposerSurDeuxLignes(): void
+    {
+        $this->source = tempnam(sys_get_temp_dir(), 'perso') . '.png';
+        imagepng(imagecreatetruecolor(10, 10), $this->source);
+
+        $carte = $this->composer->composer(CardType::Anime, $this->source, new Cadrage(0, 0, 1), 'X', 'Assassination Classroom', 1, $this->rarete(Rarities::COMMUNE, 'Communes'), true);
+
+        self::assertSame(CardComposer::LARGEUR, imagesx($carte));
+    }
+
     private function rarete(int $id, string $libelle): Rarities
     {
         $rarete = (new Rarities())->setLibelle($libelle);

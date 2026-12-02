@@ -29,6 +29,7 @@
     const el = {
         nom: champ('nom'),
         titre: champ('titre'),
+        deuxLignes: champ('titre-deux-lignes'),
         rarete: champ('rarete'),
         numero: champ('numero'),
         image: champ('image'),
@@ -160,7 +161,7 @@
         ecrire(el.nom.value.trim(), couleurs.textes.nom, couleurs);
         const optionTitre = el.titre.selectedOptions[0];
         if (el.titre.value && optionTitre) {
-            ecrire(optionTitre.textContent.trim(), couleurs.textes.titre, couleurs);
+            ecrireTitre(optionTitre.textContent.trim(), couleurs.textes.titre, couleurs);
         }
         if (el.numero.value !== '') {
             ecrire(el.numero.value, couleurs.textes.numero, couleurs);
@@ -199,6 +200,40 @@
         }
         ctx.fillStyle = rgba(couleurs.remplissage);
         ctx.fillText(texte, x, y);
+    }
+
+    /** Même règle que CardComposer::couperEnDeux() : espace le plus proche du milieu. */
+    function couperEnDeux(titre) {
+        const car = [...titre];
+        const milieu = car.length / 2;
+        let meilleure = null;
+        car.forEach((c, i) => {
+            if (c === ' ' && (meilleure === null || Math.abs(i - milieu) < Math.abs(meilleure - milieu))) {
+                meilleure = i;
+            }
+        });
+        return meilleure === null
+            ? [titre]
+            : [car.slice(0, meilleure).join('').trimEnd(), car.slice(meilleure + 1).join('').trimStart()];
+    }
+
+    /** Titre sur une ligne, ou sur deux (case cochée) à la même taille, espacées d'un em. */
+    function ecrireTitre(titre, zone, couleurs) {
+        const lignes = el.deuxLignes && el.deuxLignes.checked ? couperEnDeux(titre) : [titre];
+        if (lignes.length === 1) {
+            ecrire(titre, zone, couleurs);
+            return;
+        }
+        let taille = zone.taille;
+        const largeur = (l) => {
+            ctx.font = `${taille * 4 / 3}px "CartePolice"`;
+            const m = ctx.measureText(l);
+            return m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+        };
+        while (Math.max(...lignes.map(largeur)) > zone.largeurMax && (taille -= 2) > 10);
+        const demiEcart = taille * 2 / 3;
+        ecrire(lignes[0], { ...zone, taille, cy: zone.cy - demiEcart }, couleurs);
+        ecrire(lignes[1], { ...zone, taille, cy: zone.cy + demiEcart }, couleurs);
     }
 
     // ------------------------------------------------------------------ Chargement
@@ -257,6 +292,7 @@
         redessiner();
     });
     el.titre.addEventListener('change', redessiner);
+    el.deuxLignes?.addEventListener('change', redessiner);
 
     // ------------------------------------------------------------------ Souris, doigt, clavier
 

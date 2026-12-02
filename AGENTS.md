@@ -118,7 +118,7 @@ Tests existants :
 - `tests/TradeServiceTest.php` — règles de `TradeService` (validation d'une offre,
   droits sur accepter / refuser / annuler, expiration, offre traitée en concurrence) avec un
   EntityManager simulé, sans base ;
-- `tests/CardComposerTest.php` — éditeur de cartes : bornes du cadrage, nom de fichier,
+- `tests/CardComposerTest.php` — éditeur de cartes : bornes du cadrage, nom de fichier, titre sur 2 lignes,
   raretés disponibles, dossiers par famille, assemblage réel avec le cadre de `public/` (GD) ;
 - `tests/ImagePlaceholderControllerTest.php` — carte de remplacement servie en dev pour
   une image absente, nom échappé, route inexistante en prod ;
@@ -329,7 +329,7 @@ carte montée (`app_card_<type>_new`) reste disponible. L'accueil admin a une se
   famille dans `CardEditeurController`, qui délègue au code commun paramétré par `CardType` ;
   formulaire `CardEditeurType` (option `type`) ; templates `templates/card_editeur/`.
 - `CompositionTrait` (utilisé par `CardAnime`, `CardFilm`, `CardJeu`) : `$numero` (numéro du
-  médaillon, jamais réattribué) et `$composition` (JSON `source`, `x`, `y`, `scale`) ;
+  médaillon, jamais réattribué) et `$composition` (JSON `source`, `x`, `y`, `scale`, `titreDeuxLignes` : case « Titre sur 2 lignes », coupure à l'espace le plus proche du milieu via `CardComposer::couperEnDeux()`) ;
   `isComposee()` vaut vrai pour une carte générée. `app_card_<type>_edit` redirige ces
   cartes vers l'éditeur.
 - Numérotation **par rareté et par famille**, commune à toutes les œuvres de la famille :

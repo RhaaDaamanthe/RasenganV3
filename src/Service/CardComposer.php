@@ -290,7 +290,7 @@ class CardComposer
      *
      * @throws \RuntimeException image source ou cadre illisible
      */
-    public function composer(CardType $type, string $sourceAbsolue, Cadrage $cadrage, string $nom, ?string $titre, ?int $numero, Rarities $rarete): \GdImage
+    public function composer(CardType $type, string $sourceAbsolue, Cadrage $cadrage, string $nom, ?string $titre, ?int $numero, Rarities $rarete, bool $titreDeuxLignes = false): \GdImage
     {
         $cadreChemin = $this->cadrePourRarete($type, $rarete)
             ?? throw new \RuntimeException(sprintf('Aucun cadre pour la rareté « %s ».', $rarete->getLibelle()));
@@ -333,13 +333,50 @@ class CardComposer
         $halo = self::couchesHalo($type);
         $this->ecrire($carte, $nom, $textes['nom'], $couleurs, $halo);
         if ($titre !== null && $titre !== '') {
-            $this->ecrire($carte, $titre, $textes['titre'], $couleurs, $halo);
+            $lignes = $titreDeuxLignes ? self::couperEnDeux($titre) : [$titre];
+            if (count($lignes) === 1) {
+                $this->ecrire($carte, $titre, $textes['titre'], $couleurs, $halo);
+            } else {
+                // Même taille pour les deux lignes : la plus grande où chacune tient.
+                $zone = $textes['titre'];
+                $police = $this->publicDir . '/' . self::POLICE;
+                $largeur = function (string $ligne) use (&$zone, $police): int {
+                    $b = imagettfbbox($zone['taille'], 0, $police, $ligne);
+
+                    return $b[2] - $b[0];
+                };
+                while (max(array_map($largeur, $lignes)) > $zone['largeurMax'] && ($zone['taille'] -= 2) > 10);
+                // Lignes espacées d'un em (taille en points à 96 dpi : 1 pt = 4/3 px).
+                $demiEcart = $zone['taille'] * 2 / 3;
+                $this->ecrire($carte, $lignes[0], ['cy' => $zone['cy'] - $demiEcart] + $zone, $couleurs, $halo);
+                $this->ecrire($carte, $lignes[1], ['cy' => $zone['cy'] + $demiEcart] + $zone, $couleurs, $halo);
+            }
         }
         if ($numero !== null) {
             $this->ecrire($carte, (string) $numero, $textes['numero'], $couleurs, $halo);
         }
 
         return $carte;
+    }
+
+    /**
+     * Coupe un titre en deux lignes à l'espace le plus proche du milieu
+     * (« Assassination Classroom » → [« Assassination », « Classroom »]). Sans espace : une ligne.
+     *
+     * @return string[]
+     */
+    public static function couperEnDeux(string $titre): array
+    {
+        $titre = trim($titre);
+        $meilleure = null;
+        $milieu = mb_strlen($titre) / 2;
+        foreach (preg_split('//u', $titre, -1, PREG_SPLIT_NO_EMPTY) as $i => $c) {
+            if ($c === ' ' && ($meilleure === null || abs($i - $milieu) < abs($meilleure - $milieu))) {
+                $meilleure = $i;
+            }
+        }
+
+        return $meilleure === null ? [$titre] : [rtrim(mb_substr($titre, 0, $meilleure)), ltrim(mb_substr($titre, $meilleure + 1))];
     }
 
     /** Texte centré sur (cx, cy), réduit tant qu'il dépasse la largeur max, avec son halo. */
@@ -440,6 +477,7 @@ class CardComposer
             $type->titleOf($carte)?->getNom(),
             $carte->getNumero(),
             $rarete,
+            $composition['titreDeuxLignes'] ?? false,
         );
 
         $dossier = $type->imageFolder((string) $rarete->getLibelle());

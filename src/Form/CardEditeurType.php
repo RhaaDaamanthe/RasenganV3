@@ -7,6 +7,7 @@ use App\Enum\CardType;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
@@ -50,6 +51,13 @@ class CardEditeurType extends AbstractType
                 // Remplacé par un champ de recherche (public/js/select_recherche.js).
                 'attr' => ['data-editeur' => 'titre', 'data-recherche' => 'Rechercher par nom ou surnom...'],
             ])
+            ->add('titreDeuxLignes', CheckboxType::class, [
+                'label' => 'Titre sur 2 lignes (pour les noms longs)',
+                'mapped' => false,
+                'required' => false,
+                'data' => (bool) ($options['data']?->getComposition()['titreDeuxLignes'] ?? false),
+                'attr' => ['data-editeur' => 'titre-deux-lignes'],
+            ])
             ->add('rarity', EntityType::class, [
                 'class' => Rarities::class,
                 'choice_label' => 'libelle',
@@ -67,7 +75,6 @@ class CardEditeurType extends AbstractType
                 'label' => 'Numéro',
                 'required' => false,
                 'constraints' => [new Positive(message: 'Le numéro doit être positif.')],
-                'help' => 'Rempli avec le prochain numéro libre de la rareté choisie (numérotation par rareté, commune à toute la famille, après les cartes existantes). Laisser vide pour ne rien afficher.',
                 'attr' => ['min' => 1, 'data-editeur' => 'numero'],
             ])
             ->add('image', FileType::class, [
