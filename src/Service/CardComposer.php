@@ -38,7 +38,7 @@ class CardComposer
      * Animé / film : cadres dessinés en 742 × 1024, coordonnées ici à l'échelle LARGEUR × HAUTEUR.
      *
      * Optionnel : `remplissage` remplace la couleur des textes de RARETES pour toute la
-     * famille, `parRarete` (id de rareté => texte => valeurs) ajuste un texte pour une rareté.
+     * famille, `couchesHalo` remplace COUCHES_HALO (`[]` = texte sans halo), `parRarete` (id de rareté => texte => valeurs) ajuste un texte pour une rareté.
      */
     public const MISES_EN_PAGE = [
         'jeu' => [
@@ -59,18 +59,20 @@ class CardComposer
                 'numero' => ['taille' => 60, 'cx' => 1253, 'cy' => 1935, 'largeurMax' => 230],
             ],
             'remplissage' => [0, 0, 0],
+            // Texte noir net : un halo autour du noir bave sur les bandeaux clairs.
+            'couchesHalo' => [],
             'parRarete' => [
                 // Bandeau plus haut sur le cadre commun (de y 1805 à 2045).
                 Rarities::COMMUNE => ['titre' => ['cy' => 1913]],
-                // Bandeau orange biseauté, de x 90 à 890.
-                Rarities::LEGENDAIRE => ['titre' => ['cx' => 490, 'largeurMax' => 760]],
+                // Bandeau orange biseauté, de x 100 à 840 et de y 1860 à 2020.
+                Rarities::LEGENDAIRE => ['titre' => ['taille' => 54, 'cx' => 465, 'cy' => 1940, 'largeurMax' => 680]],
             ],
         ],
         'film' => [
             // Transparence des cadres : de (90, 267) à (1436, 1829).
             'fenetre' => ['x' => 86, 'y' => 262, 'w' => 1354, 'h' => 1572],
             'textes' => [
-                'nom' => ['taille' => 66, 'cx' => 764, 'cy' => 171, 'largeurMax' => 1150],
+                'nom' => ['taille' => 66, 'cx' => 764, 'cy' => 182, 'largeurMax' => 1150],
                 'titre' => ['taille' => 58, 'cx' => 565, 'cy' => 1952, 'largeurMax' => 880],
                 'numero' => ['taille' => 60, 'cx' => 1270, 'cy' => 1952, 'largeurMax' => 230],
             ],
@@ -173,6 +175,11 @@ class CardComposer
         return array_replace(self::RARETES[$rareteId], array_intersect_key(self::MISES_EN_PAGE[$type->value], ['remplissage' => true]));
     }
 
+    private static function couchesHalo(CardType $type): array
+    {
+        return self::MISES_EN_PAGE[$type->value]['couchesHalo'] ?? self::COUCHES_HALO;
+    }
+
     /** @return array{x: int, y: int, w: int, h: int} */
     public static function fenetre(CardType $type): array
     {
@@ -201,7 +208,7 @@ class CardComposer
             'largeur' => self::LARGEUR,
             'hauteur' => self::HAUTEUR,
             'fenetre' => self::fenetre($type),
-            'couchesHalo' => self::COUCHES_HALO,
+            'couchesHalo' => self::couchesHalo($type),
             'pasHalo' => self::PAS_HALO,
             'zoomMax' => self::ZOOM_MAX,
             'agrandissementFlou' => self::AGRANDISSEMENT_FLOU,
@@ -295,19 +302,20 @@ class CardComposer
         // 3. Textes.
         $couleurs = self::couleurs($type, $rarete->getId());
         $textes = self::textes($type, $rarete->getId());
-        $this->ecrire($carte, $nom, $textes['nom'], $couleurs);
+        $halo = self::couchesHalo($type);
+        $this->ecrire($carte, $nom, $textes['nom'], $couleurs, $halo);
         if ($titre !== null && $titre !== '') {
-            $this->ecrire($carte, $titre, $textes['titre'], $couleurs);
+            $this->ecrire($carte, $titre, $textes['titre'], $couleurs, $halo);
         }
         if ($numero !== null) {
-            $this->ecrire($carte, (string) $numero, $textes['numero'], $couleurs);
+            $this->ecrire($carte, (string) $numero, $textes['numero'], $couleurs, $halo);
         }
 
         return $carte;
     }
 
     /** Texte centré sur (cx, cy), réduit tant qu'il dépasse la largeur max, avec son halo. */
-    private function ecrire(\GdImage $carte, string $texte, array $zone, array $couleurs): void
+    private function ecrire(\GdImage $carte, string $texte, array $zone, array $couleurs, array $couchesHalo): void
     {
         $police = $this->publicDir . '/' . self::POLICE;
         $taille = $zone['taille'];
@@ -319,7 +327,7 @@ class CardComposer
         $x = (int) round($zone['cx'] - $largeur / 2 - $b[0]);
         $y = (int) round($zone['cy'] - ($b[1] + $b[7]) / 2);
 
-        foreach (self::COUCHES_HALO as [$rayon, $opacite, $cle]) {
+        foreach ($couchesHalo as [$rayon, $opacite, $cle]) {
             [$r, $g, $bl] = $couleurs[$cle];
             $couleur = imagecolorallocatealpha($carte, $r, $g, $bl, (int) round(127 * (1 - $opacite)));
             for ($angle = 0; $angle < 360; $angle += self::PAS_HALO) {
