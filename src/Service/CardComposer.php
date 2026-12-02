@@ -11,11 +11,13 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
- * Génère l'image des cartes (animé, film, jeu vidéo) à partir d'un cadre (un PNG par famille
- * et par rareté, fenêtre transparente), de l'image du perso et des textes (nom, œuvre, numéro).
+ * Génère l'image des cartes (animé, film, jeu vidéo) à partir d'un cadre (un PNG ou WebP par
+ * famille et par rareté, fenêtre transparente), de l'image du perso et des textes (nom, œuvre,
+ * numéro).
  *
- * La mise en page est commune aux trois familles : seuls les cadres changent
- * (`public/images/cadres/<famille>/<rareté>.png`, tous en LARGEUR × HAUTEUR).
+ * Cadres : `public/images/cadres/<famille>/<rareté>.png|webp`, au format LARGEUR × HAUTEUR
+ * (un cadre plus petit, de mêmes proportions, est agrandi). La fenêtre et l'emplacement des
+ * textes dépendent de la famille (MISES_EN_PAGE), le reste est commun.
  *
  * La mise en page est décrite par les constantes ci-dessous ; `configurationEditeur()` les
  * transmet telles quelles à l'éditeur JS (`public/js/card_editor.js`), qui dessine son
@@ -23,24 +25,46 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  */
 class CardComposer
 {
-    /** Taille de la carte générée (celle des cadres). */
+    /** Taille de la carte générée. */
     public const LARGEUR = 1524;
     public const HAUTEUR = 2102;
 
     /**
-     * Fenêtre où apparaît le perso. La transparence des cadres va de (97, 252) à (1426, 1848) ;
-     * la fenêtre déborde un peu pour que le cadre recouvre les bords irréguliers.
+     * Par famille : `fenetre` où apparaît le perso (elle déborde un peu sous le cadre, qui
+     * recouvre les bords irréguliers de sa transparence) et emplacements des `textes` :
+     * taille (points GD), centre (cx, cy) et largeur max. Un texte trop large est réduit par
+     * pas de 2 points jusqu'à tenir.
+     *
+     * Animé / film : cadres dessinés en 742 × 1024, coordonnées ici à l'échelle LARGEUR × HAUTEUR.
      */
-    public const FENETRE = ['x' => 90, 'y' => 245, 'w' => 1345, 'h' => 1610];
-
-    /**
-     * Emplacements des textes : taille (points GD), centre (cx, cy) et largeur max. Un texte
-     * trop large est réduit par pas de 2 points jusqu'à tenir.
-     */
-    public const TEXTES = [
-        'nom' => ['taille' => 72, 'cx' => 750, 'cy' => 108, 'largeurMax' => 900],
-        'titre' => ['taille' => 66, 'cx' => 665, 'cy' => 2000, 'largeurMax' => 820],
-        'numero' => ['taille' => 64, 'cx' => 1325, 'cy' => 1910, 'largeurMax' => 160],
+    public const MISES_EN_PAGE = [
+        'jeu' => [
+            // Transparence des cadres : de (97, 252) à (1426, 1848).
+            'fenetre' => ['x' => 90, 'y' => 245, 'w' => 1345, 'h' => 1610],
+            'textes' => [
+                'nom' => ['taille' => 72, 'cx' => 750, 'cy' => 108, 'largeurMax' => 900],
+                'titre' => ['taille' => 66, 'cx' => 665, 'cy' => 2000, 'largeurMax' => 820],
+                'numero' => ['taille' => 64, 'cx' => 1325, 'cy' => 1910, 'largeurMax' => 160],
+            ],
+        ],
+        'anime' => [
+            // Transparence des cadres : de (80, 257) à (1440, 1850).
+            'fenetre' => ['x' => 76, 'y' => 252, 'w' => 1368, 'h' => 1602],
+            'textes' => [
+                'nom' => ['taille' => 66, 'cx' => 758, 'cy' => 172, 'largeurMax' => 1150],
+                'titre' => ['taille' => 58, 'cx' => 590, 'cy' => 1938, 'largeurMax' => 880],
+                'numero' => ['taille' => 60, 'cx' => 1253, 'cy' => 1935, 'largeurMax' => 230],
+            ],
+        ],
+        'film' => [
+            // Transparence des cadres : de (90, 267) à (1436, 1829).
+            'fenetre' => ['x' => 86, 'y' => 262, 'w' => 1354, 'h' => 1572],
+            'textes' => [
+                'nom' => ['taille' => 66, 'cx' => 764, 'cy' => 171, 'largeurMax' => 1150],
+                'titre' => ['taille' => 58, 'cx' => 595, 'cy' => 1952, 'largeurMax' => 880],
+                'numero' => ['taille' => 60, 'cx' => 1270, 'cy' => 1952, 'largeurMax' => 230],
+            ],
+        ],
     ];
 
     /**
@@ -94,7 +118,7 @@ class CardComposer
         return 'images/sources_' . $type->value;
     }
 
-    /** Chemin public du cadre de la rareté, ou null si son PNG n'a pas encore été déposé. */
+    /** Chemin public du cadre de la rareté, ou null si son image n'a pas encore été déposée. */
     public function cadrePourRarete(CardType $type, ?Rarities $rarete): ?string
     {
         return $rarete?->getId() !== null ? $this->cadrePourId($type, $rarete->getId()) : null;
@@ -115,9 +139,20 @@ class CardComposer
         if ($nom === null) {
             return null;
         }
-        $chemin = self::dossierCadres($type) . '/' . $nom . '.png';
+        foreach (['png', 'webp'] as $extension) {
+            $chemin = self::dossierCadres($type) . '/' . $nom . '.' . $extension;
+            if (is_file($this->publicDir . '/' . $chemin)) {
+                return $chemin;
+            }
+        }
 
-        return is_file($this->publicDir . '/' . $chemin) ? $chemin : null;
+        return null;
+    }
+
+    /** @return array{x: int, y: int, w: int, h: int} */
+    public static function fenetre(CardType $type): array
+    {
+        return self::MISES_EN_PAGE[$type->value]['fenetre'];
     }
 
     /**
@@ -140,8 +175,8 @@ class CardComposer
         return [
             'largeur' => self::LARGEUR,
             'hauteur' => self::HAUTEUR,
-            'fenetre' => self::FENETRE,
-            'textes' => self::TEXTES,
+            'fenetre' => self::fenetre($type),
+            'textes' => self::MISES_EN_PAGE[$type->value]['textes'],
             'couchesHalo' => self::COUCHES_HALO,
             'pasHalo' => self::PAS_HALO,
             'zoomMax' => self::ZOOM_MAX,
@@ -154,16 +189,18 @@ class CardComposer
     // ------------------------------------------------------------------ Cadrage
 
     /** Plus petite échelle qui remplit entièrement la fenêtre (« cover »). */
-    public static function echelleMin(int $largeurSource, int $hauteurSource): float
+    public static function echelleMin(CardType $type, int $largeurSource, int $hauteurSource): float
     {
-        return max(self::FENETRE['w'] / $largeurSource, self::FENETRE['h'] / $hauteurSource);
+        $f = self::fenetre($type);
+
+        return max($f['w'] / $largeurSource, $f['h'] / $hauteurSource);
     }
 
     /** Cadrage par défaut : fenêtre remplie, image centrée horizontalement et calée en haut. */
-    public static function cadrageParDefaut(int $largeurSource, int $hauteurSource): Cadrage
+    public static function cadrageParDefaut(CardType $type, int $largeurSource, int $hauteurSource): Cadrage
     {
-        $scale = self::echelleMin($largeurSource, $hauteurSource);
-        $f = self::FENETRE;
+        $scale = self::echelleMin($type, $largeurSource, $hauteurSource);
+        $f = self::fenetre($type);
 
         return new Cadrage($f['x'] + ($f['w'] - $largeurSource * $scale) / 2, $f['y'], $scale);
     }
@@ -172,11 +209,11 @@ class CardComposer
      * Ramène un cadrage dans les limites : zoom entre le minimum et ZOOM_MAX fois ce minimum,
      * et image positionnée de façon à ne jamais laisser de vide dans la fenêtre.
      */
-    public static function borner(Cadrage $cadrage, int $largeurSource, int $hauteurSource): Cadrage
+    public static function borner(CardType $type, Cadrage $cadrage, int $largeurSource, int $hauteurSource): Cadrage
     {
-        $min = self::echelleMin($largeurSource, $hauteurSource);
+        $min = self::echelleMin($type, $largeurSource, $hauteurSource);
         $scale = min(max($cadrage->scale, $min), $min * self::ZOOM_MAX);
-        $f = self::FENETRE;
+        $f = self::fenetre($type);
         $largeur = $largeurSource * $scale;
         $hauteur = $hauteurSource * $scale;
 
@@ -198,13 +235,17 @@ class CardComposer
     {
         $cadreChemin = $this->cadrePourRarete($type, $rarete)
             ?? throw new \RuntimeException(sprintf('Aucun cadre pour la rareté « %s ».', $rarete->getLibelle()));
-        $cadre = @imagecreatefrompng($this->publicDir . '/' . $cadreChemin)
+        $contenu = @file_get_contents($this->publicDir . '/' . $cadreChemin);
+        $cadre = ($contenu !== false ? @imagecreatefromstring($contenu) : false)
             ?: throw new \RuntimeException('Cadre illisible : ' . $cadreChemin);
+        if (imagesx($cadre) !== self::LARGEUR || imagesy($cadre) !== self::HAUTEUR) {
+            $cadre = imagescale($cadre, self::LARGEUR, self::HAUTEUR, IMG_BICUBIC);
+        }
         $perso = $this->chargerImage($sourceAbsolue);
 
         $sw = imagesx($perso);
         $sh = imagesy($perso);
-        $cadrage = self::borner($cadrage, $sw, $sh);
+        $cadrage = self::borner($type, $cadrage, $sw, $sh);
 
         $carte = imagecreatetruecolor(self::LARGEUR, self::HAUTEUR);
         imagealphablending($carte, false);
@@ -213,7 +254,7 @@ class CardComposer
         imagealphablending($carte, true);
 
         // 1. Perso, limité à la fenêtre : on copie la partie de l'image qui tombe dedans.
-        $f = self::FENETRE;
+        $f = self::fenetre($type);
         imagecopyresampled(
             $carte, $perso,
             $f['x'], $f['y'],
@@ -229,12 +270,13 @@ class CardComposer
 
         // 3. Textes.
         $couleurs = self::RARETES[$rarete->getId()];
-        $this->ecrire($carte, $nom, self::TEXTES['nom'], $couleurs);
+        $textes = self::MISES_EN_PAGE[$type->value]['textes'];
+        $this->ecrire($carte, $nom, $textes['nom'], $couleurs);
         if ($titre !== null && $titre !== '') {
-            $this->ecrire($carte, $titre, self::TEXTES['titre'], $couleurs);
+            $this->ecrire($carte, $titre, $textes['titre'], $couleurs);
         }
         if ($numero !== null) {
-            $this->ecrire($carte, (string) $numero, self::TEXTES['numero'], $couleurs);
+            $this->ecrire($carte, (string) $numero, $textes['numero'], $couleurs);
         }
 
         return $carte;
