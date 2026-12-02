@@ -154,6 +154,14 @@ main {
   overflow-y: auto;
 }
 
+.catalogue-list a {
+  color: inherit;
+}
+
+.catalogue-list a:hover {
+  text-decoration: underline;
+}
+
 /* Style du scroll */
 .catalogue-list::-webkit-scrollbar {
   width: 8px;

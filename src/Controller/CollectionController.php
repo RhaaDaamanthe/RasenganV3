@@ -104,27 +104,8 @@ class CollectionController extends AbstractController
 
         // Récupération des cartes de l'utilisateur
         $userCardAnimes = $userCardAnimeRepository->findByUserSorted($user);
-        $userCardFilms = $entityManager->getRepository(UserCardFilm::class)
-            ->createQueryBuilder('ucf')
-            ->leftJoin('ucf.cardFilm', 'cf')
-            ->leftJoin('cf.rarity', 'r')
-            ->where('ucf.user = :user')
-            ->setParameter('user', $user)
-            ->orderBy('r.id', 'DESC')
-            ->addOrderBy('cf.id', 'ASC')
-            ->getQuery()
-            ->getResult();
-
-        $userCardJeus = $entityManager->getRepository(UserCardJeu::class)
-            ->createQueryBuilder('ucj')
-            ->leftJoin('ucj.cardJeu', 'cj')
-            ->leftJoin('cj.rarity', 'r')
-            ->where('ucj.user = :user')
-            ->setParameter('user', $user)
-            ->orderBy('r.id', 'DESC')
-            ->addOrderBy('cj.id', 'ASC')
-            ->getQuery()
-            ->getResult();
+        $userCardFilms = $entityManager->getRepository(UserCardFilm::class)->findByUserSorted($user);
+        $userCardJeus = $entityManager->getRepository(UserCardJeu::class)->findByUserSorted($user);
 
         // Fusionner les collections de cartes
         $allUserCards = array_merge($userCardAnimes, $userCardFilms, $userCardJeus);

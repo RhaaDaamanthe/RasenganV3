@@ -1,5 +1,3 @@
-console.log("main.js chargé !");
-
 // Gestion du menu hamburger
 const menuHamburger = document.querySelector(".menu-burger");
 const navLinks = document.querySelector(".nav-links");
@@ -14,27 +12,25 @@ if (menuHamburger && navLinks) {
 document.addEventListener("DOMContentLoaded", function () {
     function processList(listId) {
         const listElement = document.getElementById(listId);
-
         if (!listElement) {
-            console.warn(` Aucun élément avec l'ID '${listId}' trouvé !`);
             return;
         }
 
-        const items = listElement.getElementsByTagName("li");
-        let seenLetters = new Set();
+        const seenLetters = new Set();
 
-        for (let item of items) {
-            let text = item.textContent.trim();
-            let firstLetter = text.charAt(0).toUpperCase();
+        for (const item of listElement.getElementsByTagName("li")) {
+            const text = item.textContent.trim();
+            const firstLetter = text.charAt(0).toUpperCase();
 
-            if (!seenLetters.has(firstLetter) && !text.startsWith('Total des cartes')) {
-                item.innerHTML = `<strong>${firstLetter}</strong>${text.slice(1)}`;
+            if (!seenLetters.has(firstLetter)) {
+                const strong = document.createElement("strong");
+                strong.textContent = firstLetter;
+                item.replaceChildren(strong, text.slice(1));
                 seenLetters.add(firstLetter);
             }
         }
     }
 
-    // Appliquer la fonction aux listes
     processList("anime-list");
     processList("film-list");
     processList("jeu-list");

@@ -214,7 +214,7 @@
                         {% if user.imageCollection %}
                             <img src="{{ asset(user.imageCollection) }}" alt="{{ user.pseudo }}" class="player-profile-img">
                         {% else %}
-                            <img src="{{ asset('images/default-profile.png') }}" alt="{{ user.pseudo }}" class="player-profile-img">
+                            <img src="{{ asset('images/placeholder.svg') }}" alt="{{ user.pseudo }}" class="player-profile-img">
                         {% endif %}
                         <div class="card-content">
                             <h2 class="card-title">{{ user.pseudo }}</h2>
