@@ -95,8 +95,36 @@
         {% block body %}{% endblock %}
 
         <footer>
-            <p>© 2024 - RasenCards</p>
-            <a href="https://discord.gg/kyfQZbnkjy" target="_blank">Rejoindre</a>
+            <div class="footer-colonnes">
+                <div>
+                    <a href="{{ path('app_home') }}" class="footer-logo">RASENCARDS</a>
+                    <p>Collectionne, échange et complète tes cartes d'animés, de films et de jeux vidéo.</p>
+                </div>
+                <div>
+                    <h4>Explorer</h4>
+                    <ul>
+                        <li><a href="{{ path('app_catalogue') }}">Catalogue</a></li>
+                        <li><a href="{{ path('app_players_list') }}">Collection des joueurs</a></li>
+                        <li><a href="{{ path('app_trade_list') }}">Échanges</a></li>
+                        <li><a href="{{ path('app_rules') }}">Infos &amp; règles</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Communauté</h4>
+                    <div class="footer-boutons">
+                        <a href="https://discord.gg/kyfQZbnkjy" target="_blank" rel="noopener" class="footer-btn footer-btn-discord">
+                            <i class="fa-brands fa-discord"></i> Rejoindre le Discord
+                        </a>
+                        <a href="https://rasengames.reesch.com"target="_blank" rel="noopener" class="footer-btn footer-btn-rasengames">
+                            <i class="fa-solid fa-gamepad"></i> Jouer sur Rasengames
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-bas">
+                <span>© {{ "now"|date("Y") }} RasenCards</span>
+                <span>Projet de fans, sans but lucratif</span>
+            </div>
         </footer>
 
         <script src="{{ asset('js/main.js') }}"></script>
