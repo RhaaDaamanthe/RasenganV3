@@ -1504,14 +1504,15 @@ body:has(.adm-accueil) {
 .adm-jeu   { --c: #7c3aed; --c2: #a78bfa; --c3: #5b21b6; --cbg: #f4efff; }
 
 .adm-titre {
-    display: inline-block;
+    display: block;
+    width: fit-content;
     color: #fff;
     background: linear-gradient(135deg, #d36e44, #800020);
     padding: 8px 22px;
     border-radius: 12px;
     box-shadow: 0 8px 20px -10px #800020;
     font-size: 2rem;
-    margin: 0 0 18px;
+    margin: 0 auto 18px;
 }
 
 .adm-zone {
