@@ -8,140 +8,44 @@
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}" />
 {% endblock %}
 
+{% set familles = [
+    {type: 'anime', nom: 'Animé', icone: 'fa-tv', oeuvres: 'animés'},
+    {type: 'film', nom: 'Film', icone: 'fa-film', oeuvres: 'films'},
+    {type: 'jeu', nom: 'Jeu vidéo', icone: 'fa-gamepad', oeuvres: 'jeux vidéo'},
+] %}
+
 {% block body %}
-<main>
-    <div class="admin-container">
-        <!-- Hero Section -->
-        <div class="dashboard-hero">
-            <h1>🎯 Administration</h1>
+<main class="adm-accueil">
+    <h1 class="adm-titre">Administration</h1>
+
+    <div class="adm-zone">
+        <div class="adm-familles">
+            {% for f in familles %}
+                {% set s = stats[f.type] %}
+                <section class="adm-famille adm-{{ f.type }}">
+                    <div class="adm-entete">
+                        <h2><i class="fa-solid {{ f.icone }}"></i> {{ f.nom }}</h2>
+                        <small>{{ s.cartes }} carte{{ s.cartes > 1 ? 's' }} · {{ s.oeuvres }} œuvre{{ s.oeuvres > 1 ? 's' }}</small>
+                    </div>
+                    <a class="adm-roue" href="{{ path('app_wheel_' ~ f.type ~ '_users') }}">
+                        <span class="adm-ic"><i class="fa-solid fa-dharmachakra"></i></span>Lancer la roue
+                    </a>
+                    <ul>
+                        <li><a href="{{ path('app_card_' ~ f.type ~ '_editeur_new') }}"><span class="adm-ic"><i class="fa-solid fa-square-plus"></i></span>Créer une carte</a></li>
+                        <li><a href="{{ path('app_card_' ~ f.type ~ '_index') }}"><span class="adm-ic"><i class="fa-solid fa-layer-group"></i></span>Gérer les cartes</a></li>
+                        <li><a href="{{ path('app_' ~ f.type ~ '_index') }}"><span class="adm-ic"><i class="fa-solid fa-book-open"></i></span>Gérer les {{ f.oeuvres }}</a></li>
+                        <li><a href="{{ path('app_assign_' ~ f.type ~ '_users') }}"><span class="adm-ic"><i class="fa-solid fa-user-plus"></i></span>Attribuer des cartes</a></li>
+                    </ul>
+                </section>
+            {% endfor %}
         </div>
 
-        <!-- Grid moderne -->
-        <div class="admin-grid">
-            <!-- Section Cartes -->
-            <div class="admin-section">
-                <div class="section-header cards">
-                    <h2>🎴 Gestion des cartes</h2>
-                    <p>Créer, modifier ou supprimer des cartes d'animés, de films et de jeux vidéo</p>
-                </div>
-                <div class="section-content">
-                    <div class="admin-buttons">
-                        <a href="{{ path('app_card_anime_index') }}" class="btn btn-primary">Gérer les cartes d'animé</a>
-                        <a href="{{ path('app_card_film_index') }}" class="btn btn-primary">Gérer les cartes de film</a>
-                        <a href="{{ path('app_card_jeu_index') }}" class="btn btn-primary">Gérer les cartes de jeu vidéo</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Section Éditeur de cartes -->
-            <div class="admin-section">
-                <div class="section-header cards">
-                    <h2>🎨 Créer une carte</h2>
-                    <p>Placer l'image du perso : le cadre et les textes sont ajoutés automatiquement</p>
-                </div>
-                <div class="section-content">
-                    <div class="admin-buttons">
-                        <a href="{{ path('app_card_anime_editeur_new') }}" class="btn btn-warning">Carte d'animé</a>
-                        <a href="{{ path('app_card_film_editeur_new') }}" class="btn btn-warning">Carte de film</a>
-                        <a href="{{ path('app_card_jeu_editeur_new') }}" class="btn btn-warning">Carte de jeu vidéo</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Section Animés/Films -->
-            <div class="admin-section">
-                <div class="section-header media">
-                    <h2>🎬 Gestion des médias</h2>
-                    <p>Créer, modifier ou supprimer des animés, films et jeux vidéo pour les associer aux cartes</p>
-                </div>
-                <div class="section-content">
-                    <div class="admin-buttons">
-                        <a href="{{ path('app_anime_index') }}" class="btn btn-success">Gérer les animés</a>
-                        <a href="{{ path('app_film_index') }}" class="btn btn-success">Gérer les films</a>
-                        <a href="{{ path('app_jeu_index') }}" class="btn btn-success">Gérer les jeux vidéo</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Section Attribution -->
-            <div class="admin-section">
-                <div class="section-header assign">
-                    <h2>👥 Attribution aux joueurs</h2>
-                    <p>Ajouter des cartes existantes à l'inventaire des joueurs</p>
-                </div>
-                <div class="section-content">
-                    <div class="admin-buttons">
-                        <a href="{{ path('app_assign_anime_users') }}" class="btn btn-violet">Attribuer des cartes d'animés</a>
-                        <a href="{{ path('app_assign_film_users') }}" class="btn btn-violet">Attribuer des cartes de films</a>
-                        <a href="{{ path('app_assign_jeu_users') }}" class="btn btn-violet">Attribuer des cartes de jeux vidéo</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Section Désattribution -->
-            <div class="admin-section">
-                <div class="section-header danger">
-                    <h2>❌ Retirer des cartes</h2>
-                    <p>Supprimer des cartes de l'inventaire des joueurs</p>
-                </div>
-                <div class="section-content">
-                    <div class="admin-buttons">
-                        <a href="{{ path('app_remove_cards_users') }}" class="btn btn-danger">Retirer des cartes</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Section Gestion utilisateurs -->
-            <div class="admin-section">
-                <div class="section-header users">
-                    <h2>👤 Gestion des utilisateurs</h2>
-                    <p>Réinitialiser les mots de passe et gérer les comptes</p>
-                </div>
-                <div class="section-content">
-                    <div class="admin-buttons">
-                        <a href="{{ path('app_manage_users') }}" class="btn btn-purple">Gérer les utilisateurs</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Section Combinaisons Mythiques -->
-            <div class="admin-section">
-                <div class="section-header cards">
-                    <h2>🧬 Combinaisons Mythiques</h2>
-                </div>
-                <div class="section-content">
-                    <div class="admin-buttons">
-                        <a href="{{ path('app_mythic_recipe_index') }}" class="btn btn-info">Configurer</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Section Roue d'attribution -->
-            <div class="admin-section">
-                <div class="section-header cards">
-                    <h2>🎡 Roue d'attribution</h2>
-                </div>
-                <div class="section-content">
-                    <div class="admin-buttons">
-                        <a href="{{ path('app_wheel_anime_users') }}" class="btn btn-warning">Roue (Anime)</a>
-                        <a href="{{ path('app_wheel_film_users') }}" class="btn btn-warning">Roue (Film)</a>
-                        <a href="{{ path('app_wheel_jeu_users') }}" class="btn btn-warning">Roue (Jeu vidéo)</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Section Badges -->
-            <div class="admin-section">
-                <div class="section-header cards">
-                    <h2>🏅 Badges</h2>
-                </div>
-                <div class="section-content">
-                    <div class="admin-buttons">
-                        <a href="{{ path('app_badge_new') }}" class="btn btn-teal">Créer un badge</a>
-                        <a href="{{ path('app_badge_index') }}" class="btn btn-teal">Gérer / Attribuer</a>
-                    </div>
-                </div>
-            </div>
+        <h3 class="adm-communs-titre">Outils communs</h3>
+        <div class="adm-communs">
+            <a class="adm-tuile" href="{{ path('app_mythic_recipe_index') }}"><span class="adm-ic"><i class="fa-solid fa-flask"></i></span><span><b>Combinaisons mythiques</b><small>Recettes de déblocage</small></span></a>
+            <a class="adm-tuile" href="{{ path('app_badge_index') }}"><span class="adm-ic"><i class="fa-solid fa-medal"></i></span><span><b>Badges</b><small>Créer, gérer, attribuer</small></span></a>
+            <a class="adm-tuile" href="{{ path('app_manage_users') }}"><span class="adm-ic"><i class="fa-solid fa-users"></i></span><span><b>Utilisateurs</b><small>Mots de passe, droits, comptes</small></span></a>
+            <a class="adm-tuile adm-danger" href="{{ path('app_remove_cards_users') }}"><span class="adm-ic"><i class="fa-solid fa-trash"></i></span><span><b>Retirer des cartes</b><small>Inventaire des joueurs</small></span></a>
         </div>
     </div>
 </main>
