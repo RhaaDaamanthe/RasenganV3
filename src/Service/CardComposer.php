@@ -36,6 +36,9 @@ class CardComposer
      * pas de 2 points jusqu'à tenir.
      *
      * Animé / film : cadres dessinés en 742 × 1024, coordonnées ici à l'échelle LARGEUR × HAUTEUR.
+     *
+     * Optionnel : `remplissage` remplace la couleur des textes de RARETES pour toute la
+     * famille, `parRarete` (id de rareté => texte => valeurs) ajuste un texte pour une rareté.
      */
     public const MISES_EN_PAGE = [
         'jeu' => [
@@ -55,13 +58,20 @@ class CardComposer
                 'titre' => ['taille' => 58, 'cx' => 590, 'cy' => 1938, 'largeurMax' => 880],
                 'numero' => ['taille' => 60, 'cx' => 1253, 'cy' => 1935, 'largeurMax' => 230],
             ],
+            'remplissage' => [0, 0, 0],
+            'parRarete' => [
+                // Bandeau plus haut sur le cadre commun (de y 1805 à 2045).
+                Rarities::COMMUNE => ['titre' => ['cy' => 1913]],
+                // Bandeau orange biseauté, de x 90 à 890.
+                Rarities::LEGENDAIRE => ['titre' => ['cx' => 490, 'largeurMax' => 760]],
+            ],
         ],
         'film' => [
             // Transparence des cadres : de (90, 267) à (1436, 1829).
             'fenetre' => ['x' => 86, 'y' => 262, 'w' => 1354, 'h' => 1572],
             'textes' => [
                 'nom' => ['taille' => 66, 'cx' => 764, 'cy' => 171, 'largeurMax' => 1150],
-                'titre' => ['taille' => 58, 'cx' => 595, 'cy' => 1952, 'largeurMax' => 880],
+                'titre' => ['taille' => 58, 'cx' => 565, 'cy' => 1952, 'largeurMax' => 880],
                 'numero' => ['taille' => 60, 'cx' => 1270, 'cy' => 1952, 'largeurMax' => 230],
             ],
         ],
@@ -149,6 +159,20 @@ class CardComposer
         return null;
     }
 
+    /** Emplacements des textes de la famille, avec les ajustements de la rareté. */
+    public static function textes(CardType $type, int $rareteId): array
+    {
+        $miseEnPage = self::MISES_EN_PAGE[$type->value];
+
+        return array_replace_recursive($miseEnPage['textes'], $miseEnPage['parRarete'][$rareteId] ?? []);
+    }
+
+    /** Couleurs des textes de la rareté, avec la couleur de remplissage propre à la famille. */
+    private static function couleurs(CardType $type, int $rareteId): array
+    {
+        return array_replace(self::RARETES[$rareteId], array_intersect_key(self::MISES_EN_PAGE[$type->value], ['remplissage' => true]));
+    }
+
     /** @return array{x: int, y: int, w: int, h: int} */
     public static function fenetre(CardType $type): array
     {
@@ -163,12 +187,13 @@ class CardComposer
     {
         $raretes = [];
         foreach ($this->raretesDisponibles($type) as $id) {
-            $def = self::RARETES[$id];
+            $def = self::couleurs($type, $id);
             $raretes[$id] = [
                 'cadre' => $this->cadrePourId($type, $id),
                 'remplissage' => $def['remplissage'],
                 'halo' => $def['halo'],
                 'contour' => $def['contour'],
+                'textes' => self::textes($type, $id),
             ];
         }
 
@@ -176,7 +201,6 @@ class CardComposer
             'largeur' => self::LARGEUR,
             'hauteur' => self::HAUTEUR,
             'fenetre' => self::fenetre($type),
-            'textes' => self::MISES_EN_PAGE[$type->value]['textes'],
             'couchesHalo' => self::COUCHES_HALO,
             'pasHalo' => self::PAS_HALO,
             'zoomMax' => self::ZOOM_MAX,
@@ -269,8 +293,8 @@ class CardComposer
         imagecopy($carte, $cadre, 0, 0, 0, 0, self::LARGEUR, self::HAUTEUR);
 
         // 3. Textes.
-        $couleurs = self::RARETES[$rarete->getId()];
-        $textes = self::MISES_EN_PAGE[$type->value]['textes'];
+        $couleurs = self::couleurs($type, $rarete->getId());
+        $textes = self::textes($type, $rarete->getId());
         $this->ecrire($carte, $nom, $textes['nom'], $couleurs);
         if ($titre !== null && $titre !== '') {
             $this->ecrire($carte, $titre, $textes['titre'], $couleurs);

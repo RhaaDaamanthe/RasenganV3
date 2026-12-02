@@ -157,13 +157,13 @@
             return;
         }
         const couleurs = cfg.raretes[id];
-        ecrire(el.nom.value.trim(), cfg.textes.nom, couleurs);
+        ecrire(el.nom.value.trim(), couleurs.textes.nom, couleurs);
         const optionTitre = el.titre.selectedOptions[0];
         if (el.titre.value && optionTitre) {
-            ecrire(optionTitre.textContent.trim(), cfg.textes.titre, couleurs);
+            ecrire(optionTitre.textContent.trim(), couleurs.textes.titre, couleurs);
         }
         if (el.numero.value !== '') {
-            ecrire(el.numero.value, cfg.textes.numero, couleurs);
+            ecrire(el.numero.value, couleurs.textes.numero, couleurs);
         }
     }
 
