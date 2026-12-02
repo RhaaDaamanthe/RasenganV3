@@ -110,14 +110,6 @@ final class CardAnimeController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'app_card_anime_show', methods: ['GET'])]
-    public function show(CardAnime $cardAnime): Response
-    {
-        return $this->render('card_anime/show.html.twig', [
-            'card_anime' => $cardAnime,
-        ]);
-    }
-
     #[Route('/{id}/edit', name: 'app_card_anime_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, CardAnime $cardAnime, EntityManagerInterface $entityManager): Response
     {

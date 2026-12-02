@@ -110,14 +110,6 @@ final class CardJeuController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'app_card_jeu_show', methods: ['GET'])]
-    public function show(CardJeu $cardJeu): Response
-    {
-        return $this->render('card_jeu/show.html.twig', [
-            'card_jeu' => $cardJeu,
-        ]);
-    }
-
     #[Route('/{id}/edit', name: 'app_card_jeu_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, CardJeu $cardJeu, EntityManagerInterface $entityManager): Response
     {

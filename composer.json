@@ -27,8 +27,6 @@
         "symfony/twig-bundle": "7.3.*",
         "symfony/validator": "7.3.*",
         "symfony/yaml": "7.3.*",
-        "symfonycasts/reset-password-bundle": "^1.26.1",
-        "symfonycasts/verify-email-bundle": "^1.18",
         "twig/extra-bundle": "^2.12|^3.29",
         "twig/string-extra": "^3.24",
         "twig/twig": "^2.12|^3.30"

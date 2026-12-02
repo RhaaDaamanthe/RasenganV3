@@ -110,14 +110,6 @@ final class CardFilmController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'app_card_film_show', methods: ['GET'])]
-    public function show(CardFilm $cardFilm): Response
-    {
-        return $this->render('card_film/show.html.twig', [
-            'card_film' => $cardFilm,
-        ]);
-    }
-
     #[Route('/{id}/edit', name: 'app_card_film_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, CardFilm $cardFilm, EntityManagerInterface $entityManager): Response
     {

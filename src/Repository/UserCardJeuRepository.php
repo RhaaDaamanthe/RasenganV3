@@ -16,20 +16,4 @@ class UserCardJeuRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, UserCardJeu::class);
     }
-
-    /**
-     * @return UserCardJeu[]
-     */
-    public function findByUserSorted(User $user): array
-    {
-        return $this->createQueryBuilder('ucj')
-            ->join('ucj.cardJeu', 'cj')
-            ->join('cj.rarity', 'r')
-            ->andWhere('ucj.user = :user')
-            ->setParameter('user', $user)
-            ->orderBy('r.id', 'DESC')
-            ->addOrderBy('cj.id', 'ASC')
-            ->getQuery()
-            ->getResult();
-    }
 }

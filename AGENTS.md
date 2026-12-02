@@ -104,8 +104,7 @@ Tests existants :
   http-client, asset, console, dotenv, runtime, mime, yaml.
 - **Doctrine** : ORM 3, DBAL 3, doctrine-bundle, migrations-bundle. Mapping par
   **attributs** dans `src/Entity`, `auto_mapping: true`.
-- **KnpPaginatorBundle** (pagination des listes), **SymfonyCasts** reset-password et
-  verify-email (bundles déclarés), **twig/extra-bundle** + `twig/string-extra`.
+- **KnpPaginatorBundle** (pagination des listes), **twig/extra-bundle** + `twig/string-extra`.
 - **paragonie/sodium_compat** (secrets Symfony).
 - Dev : **maker-bundle**, **phpunit/phpunit 10.5**, **symfony/phpunit-bridge**.
 - Front : **pas de bundler** (ni Webpack Encore, ni AssetMapper, ni npm — aucun
@@ -118,7 +117,7 @@ Tests existants :
 ```
 src/
   Controller/   24 contrôleurs, routes en attributs #[Route]
-  Entity/       18 entités Doctrine
+  Entity/       17 entités Doctrine
   Repository/   repositories Doctrine (DQL / QueryBuilder)
   Service/      logique métier réutilisable (voir plus bas)
   Enum/         CardType (animé / film / jeu vidéo, voir plus bas)
@@ -223,7 +222,6 @@ commun aux trois familles, passer par cet enum plutôt que de dupliquer.
   (`TradeService::expireOverdueOffers()` / `expireIfOverdue()`) et à toute action sur l'offre.
   Un item porte `owner` + `cardAnime` **ou** `cardFilm` **ou** `cardJeu` + `quantity`.
 - **Badge** — `name`, `icon`, `type`, `level`, `objective`, `rarity`, `position`.
-- **RememberMeToken** — persistance du « se souvenir de moi ».
 
 ### Sécurité
 
