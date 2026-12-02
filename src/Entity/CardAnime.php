@@ -171,19 +171,6 @@ class CardAnime
     }
 
     /**
-     * @return string[]
-     */
-    public function getOwnersList(): array
-    {
-        $owners = [];
-        foreach ($this->getUserCardAnimes() as $userCardAnime) {
-            $owners[] = $userCardAnime->getUser()->getNom();
-        }
-
-        return $owners;
-    }
-
-    /**
      * @return Collection<int, CardAnimeRequirement>
      */
     public function getRequirements(): Collection

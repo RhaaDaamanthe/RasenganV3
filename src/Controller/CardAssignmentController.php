@@ -25,13 +25,6 @@ class CardAssignmentController extends AbstractController
     ) {
     }
 
-    // Page de sélection : Anime, Film ou Jeu vidéo
-    #[Route('/', name: 'app_assign_cards_choice')]
-    public function choice(): Response
-    {
-        return $this->render('card_assignment/choice.html.twig');
-    }
-
     // Liste des utilisateurs pour attribuer des cartes d'animé
     #[Route('/anime/users', name: 'app_assign_anime_users')]
     public function animeUsers(UserRepository $userRepository): Response
