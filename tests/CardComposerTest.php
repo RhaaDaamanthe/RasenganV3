@@ -120,6 +120,71 @@ class CardComposerTest extends TestCase
         }
     }
 
+    public function testMiseEnPageFilmAgranditEtRepositionneLesTextes(): void
+    {
+        $textes = CardComposer::textes(CardType::Film, Rarities::COMMUNE);
+
+        self::assertSame(172, $textes['nom']['cy']);
+        self::assertSame(62, $textes['titre']['taille']);
+        self::assertSame(940, $textes['titre']['largeurMax']);
+        self::assertSame(64, $textes['numero']['taille']);
+        self::assertSame(1270, $textes['numero']['cx']);
+        self::assertSame(1954, $textes['numero']['cy']);
+        self::assertSame(245, $textes['numero']['largeurMax']);
+
+        self::assertSame(1270, CardComposer::textes(CardType::Film, Rarities::RARE)['numero']['cx']);
+        self::assertSame(1272, CardComposer::textes(CardType::Film, Rarities::EPIQUE)['numero']['cx']);
+        self::assertSame(1269, CardComposer::textes(CardType::Film, Rarities::LEGENDAIRE)['numero']['cx']);
+    }
+
+    public function testContoursColoresSontUtilisesPourAnimeEtFilm(): void
+    {
+        $contours = [
+            Rarities::COMMUNE => [56, 150, 43],
+            Rarities::RARE => [0, 145, 235],
+            Rarities::EPIQUE => [177, 71, 235],
+            Rarities::LEGENDAIRE => [230, 128, 0],
+            Rarities::MYTHIQUE => [60, 48, 63],
+            Rarities::EVENT => [15, 10, 18],
+        ];
+
+        foreach ([CardType::Anime, CardType::Film] as $type) {
+            $configuration = $this->composer->configurationEditeur($type);
+            self::assertNotEmpty($configuration['couchesHalo']);
+
+            foreach ($contours as $id => $couleur) {
+                if (!isset($configuration['raretes'][$id])) {
+                    continue;
+                }
+
+                self::assertSame($couleur, $configuration['raretes'][$id]['contour']);
+            }
+        }
+    }
+
+    public function testNumerosAnimeSontCentresSelonLeCadreEtLeContourResteFin(): void
+    {
+        $positions = [
+            Rarities::COMMUNE => [1253, 1935],
+            Rarities::RARE => [1257, 1937],
+            Rarities::EPIQUE => [1262, 1940],
+            Rarities::LEGENDAIRE => [1265, 1935],
+            Rarities::MYTHIQUE => [1265, 1940],
+        ];
+
+        foreach ($positions as $id => [$cx, $cy]) {
+            $numero = CardComposer::textes(CardType::Anime, $id)['numero'];
+            self::assertSame($cx, $numero['cx']);
+            self::assertSame($cy, $numero['cy']);
+        }
+
+        $configurationAnime = $this->composer->configurationEditeur(CardType::Anime);
+        $configurationFilm = $this->composer->configurationEditeur(CardType::Film);
+
+        self::assertSame([[4, 0.14, 'halo'], [1, 0.58, 'contour']], $configurationAnime['couchesHalo']);
+        self::assertCount(3, $configurationFilm['couchesHalo']);
+    }
+
     /** @return iterable<array{CardType}> */
     public static function familles(): iterable
     {

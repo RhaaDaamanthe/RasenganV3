@@ -59,22 +59,35 @@ class CardComposer
                 'numero' => ['taille' => 60, 'cx' => 1253, 'cy' => 1935, 'largeurMax' => 230],
             ],
             'remplissage' => [0, 0, 0],
-            // Texte noir net : un halo autour du noir bave sur les bandeaux clairs.
-            'couchesHalo' => [],
+            'couchesHalo' => [[4, 0.14, 'halo'], [1, 0.58, 'contour']],
             'parRarete' => [
                 // Bandeau plus haut sur le cadre commun (de y 1805 à 2045).
-                Rarities::COMMUNE => ['titre' => ['cy' => 1913]],
+                Rarities::COMMUNE => [
+                    'titre' => ['cy' => 1913],
+                    'numero' => ['cx' => 1253, 'cy' => 1935],
+                ],
+                Rarities::RARE => ['numero' => ['cx' => 1257, 'cy' => 1937]],
+                Rarities::EPIQUE => ['numero' => ['cx' => 1262, 'cy' => 1940]],
                 // Bandeau orange biseauté, de x 100 à 840 et de y 1860 à 2020.
-                Rarities::LEGENDAIRE => ['titre' => ['taille' => 54, 'cx' => 465, 'cy' => 1940, 'largeurMax' => 680]],
+                Rarities::LEGENDAIRE => [
+                    'titre' => ['taille' => 54, 'cx' => 465, 'cy' => 1940, 'largeurMax' => 680],
+                    'numero' => ['cx' => 1265, 'cy' => 1935],
+                ],
+                Rarities::MYTHIQUE => ['numero' => ['cx' => 1265, 'cy' => 1940]],
             ],
         ],
         'film' => [
             // Transparence des cadres : de (90, 267) à (1436, 1829).
             'fenetre' => ['x' => 86, 'y' => 262, 'w' => 1354, 'h' => 1572],
             'textes' => [
-                'nom' => ['taille' => 66, 'cx' => 764, 'cy' => 182, 'largeurMax' => 1150],
-                'titre' => ['taille' => 58, 'cx' => 565, 'cy' => 1952, 'largeurMax' => 880],
-                'numero' => ['taille' => 60, 'cx' => 1270, 'cy' => 1952, 'largeurMax' => 230],
+                'nom' => ['taille' => 66, 'cx' => 764, 'cy' => 172, 'largeurMax' => 1150],
+                'titre' => ['taille' => 62, 'cx' => 565, 'cy' => 1952, 'largeurMax' => 940],
+                'numero' => ['taille' => 64, 'cx' => 1270, 'cy' => 1954, 'largeurMax' => 245],
+            ],
+            'parRarete' => [
+                // Corrections optiques mesurées sur les médaillons rares, épiques et légendaires.
+                Rarities::EPIQUE => ['numero' => ['cx' => 1272]],
+                Rarities::LEGENDAIRE => ['numero' => ['cx' => 1269]],
             ],
         ],
     ];
@@ -106,6 +119,16 @@ class CardComposer
         Rarities::LEGENDAIRE => ['cadre' => 'legendaire', 'remplissage' => [255, 250, 238], 'halo' => [48, 25, 0], 'contour' => [230, 128, 0]],
         Rarities::MYTHIQUE => ['cadre' => 'mythique', 'remplissage' => [255, 244, 244], 'halo' => [43, 5, 8], 'contour' => [220, 42, 52]],
         Rarities::EVENT => ['cadre' => 'event', 'remplissage' => [255, 244, 252], 'halo' => [40, 8, 30], 'contour' => [220, 45, 165]],
+    ];
+
+    /** Contours des cadres anime/film ; la palette jeu vidéo reste indépendante. */
+    private const CONTOURS_ANIME_FILM = [
+        Rarities::COMMUNE => ['halo' => [19, 52, 16], 'contour' => [56, 150, 43]],
+        Rarities::RARE => ['halo' => [5, 24, 40], 'contour' => [0, 145, 235]],
+        Rarities::EPIQUE => ['halo' => [29, 8, 43], 'contour' => [177, 71, 235]],
+        Rarities::LEGENDAIRE => ['halo' => [48, 25, 0], 'contour' => [230, 128, 0]],
+        Rarities::MYTHIQUE => ['halo' => [23, 17, 28], 'contour' => [60, 48, 63]],
+        Rarities::EVENT => ['halo' => [15, 10, 18], 'contour' => [15, 10, 18]],
     ];
 
     /** Police des textes, relative au dossier public. */
@@ -172,7 +195,12 @@ class CardComposer
     /** Couleurs des textes de la rareté, avec la couleur de remplissage propre à la famille. */
     private static function couleurs(CardType $type, int $rareteId): array
     {
-        return array_replace(self::RARETES[$rareteId], array_intersect_key(self::MISES_EN_PAGE[$type->value], ['remplissage' => true]));
+        $couleurs = array_replace(self::RARETES[$rareteId], array_intersect_key(self::MISES_EN_PAGE[$type->value], ['remplissage' => true]));
+        if ($type !== CardType::Jeu) {
+            $couleurs = array_replace($couleurs, self::CONTOURS_ANIME_FILM[$rareteId]);
+        }
+
+        return $couleurs;
     }
 
     private static function couchesHalo(CardType $type): array
