@@ -19,13 +19,15 @@ document.addEventListener("DOMContentLoaded", function () {
         const seenLetters = new Set();
 
         for (const item of listElement.getElementsByTagName("li")) {
-            const text = item.textContent.trim();
+            // Le nom est dans le lien vers l'œuvre : on le modifie sans le retirer
+            const target = item.querySelector("a") ?? item;
+            const text = target.textContent.trim();
             const firstLetter = text.charAt(0).toUpperCase();
 
             if (!seenLetters.has(firstLetter)) {
                 const strong = document.createElement("strong");
                 strong.textContent = firstLetter;
-                item.replaceChildren(strong, text.slice(1));
+                target.replaceChildren(strong, text.slice(1));
                 seenLetters.add(firstLetter);
             }
         }
