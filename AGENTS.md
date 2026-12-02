@@ -271,11 +271,12 @@ carte montée (`app_card_<type>_new`) reste disponible.
   (`CarteComposeeTrait::findProchainsNumeros()`), pour que les nouvelles cartes continuent
   après les cartes montées à la main, qui n'ont pas de numéro.
 - Mise en page (fenêtre, textes, halo, couleurs par rareté) : constantes de
-  `CardComposer`, communes aux trois familles, transmises à `public/js/card_editor.js` qui
-  dessine l'aperçu `<canvas>` avec les mêmes valeurs. Toute modification se fait côté PHP ;
-  le JS suit.
-- Fichiers : cadres `public/images/cadres/<type>/<rareté>.png` (`commune`, `rare`, `epique`,
-  `legendaire`, `mythique`, `event` ; 1524×2102, fenêtre transparente). Une rareté n'est
+  `CardComposer` (fenêtre et emplacement des textes par famille dans `MISES_EN_PAGE`, le
+  reste commun), transmises à `public/js/card_editor.js` qui dessine l'aperçu `<canvas>`
+  avec les mêmes valeurs. Toute modification se fait côté PHP ; le JS suit.
+- Fichiers : cadres `public/images/cadres/<type>/<rareté>.png` ou `.webp` (`commune`, `rare`,
+  `epique`, `legendaire`, `mythique`, `event` ; fenêtre transparente, 1524×2102 ou de mêmes
+  proportions — ceux des animés / films font 742×1024 et sont agrandis). Une rareté n'est
   proposée dans l'éditeur que si son cadre existe (sans aucun cadre, l'éditeur de la famille
   renvoie vers la liste). Police `public/fonts/OPTICopperplate.otf`, images source
   `public/images/sources_<type>/`, image générée en WebP dans le dossier de la famille

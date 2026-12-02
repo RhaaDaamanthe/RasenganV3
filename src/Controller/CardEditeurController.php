@@ -101,7 +101,7 @@ final class CardEditeurController extends AbstractController
             }
 
             $carte->setQuantity($carte->getRarity()?->getQuantiteParDefaut() ?? 1);
-            $carte->setComposition($this->composition($form, $source['chemin'], $source['largeur'], $source['hauteur']));
+            $carte->setComposition($this->composition($type, $form, $source['chemin'], $source['largeur'], $source['hauteur']));
 
             try {
                 // Premier flush pour obtenir l'id (il entre dans le nom du fichier généré).
@@ -162,7 +162,7 @@ final class CardEditeurController extends AbstractController
                 }
 
                 $carte->setQuantity($carte->getRarity()?->getQuantiteParDefaut() ?? 1);
-                $carte->setComposition($this->composition($form, $source['chemin'], $source['largeur'], $source['hauteur']));
+                $carte->setComposition($this->composition($type, $form, $source['chemin'], $source['largeur'], $source['hauteur']));
                 if (!$etaitComposee) {
                     // L'image montée à la main est conservée sur le disque : generer() ne
                     // doit pas la supprimer en la remplaçant.
@@ -194,7 +194,7 @@ final class CardEditeurController extends AbstractController
      * Cadrage choisi dans l'éditeur, borné côté serveur ; cadrage par défaut si les champs
      * cachés sont vides (JS désactivé) ou incohérents.
      */
-    private function composition(FormInterface $form, string $source, int $largeur, int $hauteur): array
+    private function composition(CardType $type, FormInterface $form, string $source, int $largeur, int $hauteur): array
     {
         $cadrage = Cadrage::depuisSaisie(
             $form->get('cadrageX')->getData(),
@@ -202,8 +202,8 @@ final class CardEditeurController extends AbstractController
             $form->get('cadrageScale')->getData(),
         );
         $cadrage = $cadrage !== null && $cadrage->scale > 0
-            ? CardComposer::borner($cadrage, $largeur, $hauteur)
-            : CardComposer::cadrageParDefaut($largeur, $hauteur);
+            ? CardComposer::borner($type, $cadrage, $largeur, $hauteur)
+            : CardComposer::cadrageParDefaut($type, $largeur, $hauteur);
 
         return ['source' => $source, 'x' => $cadrage->x, 'y' => $cadrage->y, 'scale' => $cadrage->scale];
     }

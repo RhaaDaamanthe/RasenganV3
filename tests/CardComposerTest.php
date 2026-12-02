@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
  */
 class CardComposerTest extends TestCase
 {
-    private const F = CardComposer::FENETRE;
+    private const F = CardComposer::MISES_EN_PAGE['jeu']['fenetre'];
 
     private CardComposer $composer;
     private ?string $source = null;
@@ -34,7 +34,7 @@ class CardComposerTest extends TestCase
     public function testCadrageParDefautRemplitLaFenetreEtCaleEnHaut(): void
     {
         // Image très large : c'est la hauteur qui impose l'échelle, l'image est centrée.
-        $c = CardComposer::cadrageParDefaut(4000, 1610);
+        $c = CardComposer::cadrageParDefaut(CardType::Jeu, 4000, 1610);
 
         self::assertEqualsWithDelta(1.0, $c->scale, 1e-9);
         self::assertSame((float) self::F['y'], (float) $c->y);
@@ -43,13 +43,13 @@ class CardComposerTest extends TestCase
 
     public function testBornerImposeLeZoomMinimumEtMaximum(): void
     {
-        $min = CardComposer::echelleMin(1345, 1610);
+        $min = CardComposer::echelleMin(CardType::Jeu, 1345, 1610);
         self::assertEqualsWithDelta(1.0, $min, 1e-9);
 
-        self::assertEqualsWithDelta(1.0, CardComposer::borner(new Cadrage(0, 0, 0.2), 1345, 1610)->scale, 1e-9);
+        self::assertEqualsWithDelta(1.0, CardComposer::borner(CardType::Jeu, new Cadrage(0, 0, 0.2), 1345, 1610)->scale, 1e-9);
         self::assertEqualsWithDelta(
             CardComposer::ZOOM_MAX,
-            CardComposer::borner(new Cadrage(0, 0, 50), 1345, 1610)->scale,
+            CardComposer::borner(CardType::Jeu, new Cadrage(0, 0, 50), 1345, 1610)->scale,
             1e-9,
         );
     }
@@ -57,11 +57,11 @@ class CardComposerTest extends TestCase
     public function testBornerNeLaissePasDeVideDansLaFenetre(): void
     {
         // Image deux fois plus grande que la fenêtre, poussée trop loin dans les deux sens.
-        $trop = CardComposer::borner(new Cadrage(5000, 5000, 2), 1345, 1610);
+        $trop = CardComposer::borner(CardType::Jeu, new Cadrage(5000, 5000, 2), 1345, 1610);
         self::assertSame((float) self::F['x'], $trop->x);
         self::assertSame((float) self::F['y'], $trop->y);
 
-        $pasAssez = CardComposer::borner(new Cadrage(-9000, -9000, 2), 1345, 1610);
+        $pasAssez = CardComposer::borner(CardType::Jeu, new Cadrage(-9000, -9000, 2), 1345, 1610);
         self::assertSame((float) (self::F['x'] + self::F['w'] - 2690), $pasAssez->x);
         self::assertSame((float) (self::F['y'] + self::F['h'] - 3220), $pasAssez->y);
     }
@@ -120,7 +120,16 @@ class CardComposerTest extends TestCase
         }
     }
 
-    public function testComposerPlaceLePersoSousLeCadre(): void
+    /** @return iterable<array{CardType}> */
+    public static function familles(): iterable
+    {
+        foreach (CardType::cases() as $type) {
+            yield $type->value => [$type];
+        }
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('familles')]
+    public function testComposerPlaceLePersoSousLeCadre(CardType $type): void
     {
         // Image source unie, rouge : la fenêtre doit être rouge, le haut du cadre non.
         $source = imagecreatetruecolor(700, 800);
@@ -129,9 +138,9 @@ class CardComposerTest extends TestCase
         imagepng($source, $this->source);
 
         $carte = $this->composer->composer(
-            CardType::Jeu,
+            $type,
             $this->source,
-            CardComposer::cadrageParDefaut(700, 800),
+            CardComposer::cadrageParDefaut($type, 700, 800),
             'Sophie',
             'Clair Obscur',
             12,
