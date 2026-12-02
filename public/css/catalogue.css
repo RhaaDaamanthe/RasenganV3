@@ -135,21 +135,31 @@ main {
 .catalogue-container {
   display: flex;
   justify-content: center;
-  gap: 40px;
+  gap: 30px;
   margin-top: 20px;
   margin-bottom: 50px;
   flex-wrap: wrap;
-  width: 60vw;
+  width: 85vw;
+  max-width: 1200px;
 }
 
 .catalogue-list {
   background: rgba(255, 255, 255, 0.1);
   padding: 20px;
   border-radius: 10px;
-  width: 40%;
+  flex: 1 1 0;
+  min-width: 240px;
   box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
   max-height: 300px;
   overflow-y: auto;
+}
+
+.catalogue-list a {
+  color: inherit;
+}
+
+.catalogue-list a:hover {
+  text-decoration: underline;
 }
 
 /* Style du scroll */
@@ -176,7 +186,7 @@ main {
 
   .catalogue-list {
     padding: 10px;
-    width: 100%;
+    flex-basis: 100%;
   }
 
   .catalogue-container {

@@ -11,6 +11,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: CardFilmRepository::class)]
 class CardFilm
 {
+    use CompositionTrait;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -22,8 +24,8 @@ class CardFilm
     #[ORM\ManyToOne(inversedBy: 'cardFilms')]
     private ?Rarities $rarity = null;
 
-    #[ORM\ManyToOne(inversedBy: 'cardFilms')]
-    private ?Film $film = null; // <= Correction ici !
+    #[ORM\ManyToOne(inversedBy: 'cards')]
+    private ?Film $film = null;
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $imagePath = null;

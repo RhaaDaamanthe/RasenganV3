@@ -11,6 +11,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: CardAnimeRepository::class)]
 class CardAnime
 {
+    use CompositionTrait;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -166,19 +168,6 @@ class CardAnime
         $this->quantity = $quantity;
 
         return $this;
-    }
-
-    /**
-     * @return string[]
-     */
-    public function getOwnersList(): array
-    {
-        $owners = [];
-        foreach ($this->getUserCardAnimes() as $userCardAnime) {
-            $owners[] = $userCardAnime->getUser()->getNom();
-        }
-
-        return $owners;
     }
 
     /**

@@ -22,13 +22,6 @@ body {
   flex-direction: column;
 }
 
-.nav-links a.active {
-    color: #fff;
-    background-color: #e76d0a;
-    border-radius: 5px;
-    padding: 5px 10px;
-}
-
 /* MAIN */
 
   main {
@@ -36,6 +29,8 @@ body {
     background-image: url(../images/bodyimage.png);
     background-repeat: no-repeat;
     background-size: cover;
+    /* Fond calé sur l'écran : sinon "cover" le ré-agrandit dès que main grandit (ex. ouverture des derniers drops). */
+    background-attachment: fixed;
     flex-grow: 1;
   }
 
@@ -882,36 +877,87 @@ select {
     padding: 0 5px;
 }
 
-/* Message aucun résultat */
+/* Message aucun résultat : panneau sombre + carte mystère (pleine largeur dans la grille) */
 .no-results {
-    text-align: center;
-    padding: 80px 20px;
-    background: rgba(255, 255, 255, 0.9);
-    border-radius: 20px;
+    grid-column: 1 / -1;
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 820px;
+    min-height: 260px;
     margin: 40px auto;
-    max-width: 600px;
+    padding: 44px 48px 44px 250px;
+    text-align: left;
+    color: #fff;
+    background: rgba(40, 4, 0, 0.8);
+    border: 1px solid rgba(255, 170, 90, 0.35);
+    border-radius: 28px;
+    box-shadow: 0 30px 60px rgba(60, 5, 0, 0.45);
+}
+
+.no-results::before {
+    content: "?";
+    position: absolute;
+    left: 60px;
+    top: 50%;
+    width: 140px;
+    height: 194px;
+    margin-top: -97px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 80px;
+    font-weight: 800;
+    color: #ffb627;
+    border: 2px dashed rgba(255, 180, 100, 0.85);
+    border-radius: 16px;
+    background: linear-gradient(160deg, rgba(255, 138, 31, 0.22), rgba(155, 16, 48, 0.35));
+    box-shadow: -18px 8px 0 -4px rgba(255, 180, 100, 0.15);
+    transform: rotate(6deg);
 }
 
 .no-results p {
-    font-size: 1.5rem;
-    color: #666;
-    margin-bottom: 20px;
+    margin: 0 0 10px;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: #f3d9c8;
+}
+
+.no-results p:first-child {
+    font-size: 1.8rem;
+    font-weight: 800;
+    line-height: 1.2;
+    color: #fff;
 }
 
 .no-results a {
     display: inline-block;
-    padding: 15px 30px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    margin-top: 14px;
+    padding: 14px 26px;
+    background: linear-gradient(135deg, #ff7a1a, #e2361b);
     color: white;
     text-decoration: none;
-    border-radius: 12px;
-    font-weight: 600;
-    transition: all 0.3s ease;
+    border-radius: 14px;
+    font-weight: 700;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .no-results a:hover {
-    transform: scale(1.05);
-    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(226, 54, 27, 0.45);
+}
+
+@media (max-width: 700px) {
+    .no-results {
+        padding: 250px 24px 32px;
+        text-align: center;
+    }
+
+    .no-results::before {
+        left: 50%;
+        top: 36px;
+        margin: 0 0 0 -70px;
+    }
 }
 
 /* Responsive */

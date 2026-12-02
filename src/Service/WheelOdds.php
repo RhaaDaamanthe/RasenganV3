@@ -12,10 +12,10 @@ use App\Entity\Rarities;
 class WheelOdds
 {
     public const RARITY_WEIGHTS = [
-        Rarities::COMMUNE => 40,
+        Rarities::COMMUNE => 42,
         Rarities::RARE => 35,
         Rarities::EPIQUE => 20,
-        Rarities::LEGENDAIRE => 5,
+        Rarities::LEGENDAIRE => 3,
     ];
 
     public const RARITY_WEIGHTS_333 = [

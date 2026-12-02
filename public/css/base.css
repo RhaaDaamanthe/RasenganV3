@@ -43,8 +43,60 @@ header {
     font-weight: 600;
 }
 
-.nav-links a:hover {
-    color: #e76d0a;
+.navbar .nav-links a:not(.welcome-message) {
+    position: relative;
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 8px;
+    transition: color 0.2s ease, background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Trait doré qui se déploie depuis le centre au survol */
+.navbar .nav-links a:not(.welcome-message)::after {
+    content: "";
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 2px;
+    height: 2px;
+    border-radius: 2px;
+    background: #ffb627;
+    transform: scaleX(0);
+    transition: transform 0.25s ease;
+}
+
+.navbar .nav-links a:not(.welcome-message):hover,
+.navbar .nav-links a:not(.welcome-message):focus-visible {
+    color: #fff;
+    background-color: rgba(231, 109, 10, 0.28);
+    box-shadow: 0 6px 18px rgba(231, 109, 10, 0.35);
+    transform: translateY(-2px);
+}
+
+.navbar .nav-links a:not(.welcome-message):hover::after,
+.navbar .nav-links a:not(.welcome-message):focus-visible::after {
+    transform: scaleX(1);
+}
+
+/* Page courante : pastille orange pleine (le trait reste caché) */
+.navbar .nav-links a.active,
+.navbar .nav-links a.active:hover {
+    color: #fff;
+    background-color: #e76d0a;
+}
+
+.navbar .nav-links a.active::after {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .navbar .nav-links a:not(.welcome-message) {
+        transition: none;
+    }
+
+    .navbar .nav-links a:not(.welcome-message):hover {
+        transform: none;
+    }
 }
 
 .navbar .menu-burger {
@@ -74,26 +126,103 @@ header {
 
 footer {
     background-color: #420502;
-    padding: 20px;
-    font-size: 20px;
-    /* text-align: center; */
-    display: flex;
-    justify-content: center;
-    gap: 200px;
+    color: #FFA074;
+    font-family: 'Poppins', sans-serif;
+    font-size: 14px;
     /* Empêche le footer d'être écrasé par un contenu très long (body est en flex column). */
     flex-shrink: 0;
 }
 
 footer a {
     color: #FFA074;
-}
-
-footer p {
-    color: #FFA074;
+    text-decoration: none;
+    transition: color 0.2s ease, background-color 0.2s ease;
 }
 
 footer a:hover {
-    opacity: 70%;
+    color: #ffb627;
+}
+
+.footer-colonnes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 32px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 36px 25px;
+}
+
+.footer-logo {
+    font-family: 'Hammersmith One', sans-serif;
+    font-size: 1.8em;
+    color: #fff;
+}
+
+.footer-colonnes p {
+    margin: 8px 0 0;
+    max-width: 30ch;
+    line-height: 1.6;
+}
+
+.footer-colonnes h4 {
+    color: #fff;
+    font-weight: 600;
+    margin: 0 0 12px;
+}
+
+.footer-colonnes ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    line-height: 2;
+}
+
+.footer-boutons {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.footer-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+footer .footer-btn-discord {
+    background-color: #5865F2;
+    color: #fff;
+}
+
+footer .footer-btn-discord:hover {
+    background-color: #4752c4;
+    color: #fff;
+}
+
+footer .footer-btn-rasengames {
+    background-color: #e76d0a;
+    color: #fff;
+}
+
+footer .footer-btn-rasengames:hover {
+    background-color: #c95c06;
+    color: #fff;
+}
+
+.footer-bas {
+    border-top: 1px solid rgba(255, 160, 116, 0.2);
+    padding: 14px 25px;
+    font-size: 13px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    color: rgba(255, 160, 116, 0.75);
 }
 
 /* Responsive */
@@ -151,9 +280,9 @@ footer a:hover {
         padding: 80px 5px 50px;
     }
 
-    footer {
-        font-size: 16px;
-        gap: 80px;
+    .footer-colonnes {
+        padding: 28px 25px;
+        gap: 24px;
     }
 }
 /* MESSAGES FLASH (templates/_flashes.html.twig) */

@@ -8,6 +8,7 @@ use App\Entity\CardJeu;
 use App\Entity\Rarities;
 use App\Entity\User;
 use App\Enum\CardType;
+use App\Exception\CarteDejaPossedeeException;
 use App\Exception\StockEpuiseException;
 use App\Repository\UserRepository;
 use App\Service\CardAttributionService;
@@ -25,6 +26,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 class WheelController extends AbstractController
 {
+    /** Nombre maximum de raretés tirées d'un coup (les cartes sont ensuite tirées une par une). */
+    public const MAX_TIRAGES = 6;
+
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly WheelOdds $wheelOdds,
@@ -88,18 +92,24 @@ class WheelController extends AbstractController
             return $this->json(['success' => false, 'message' => 'Rareté minimum invalide.'], 400);
         }
 
-        $chosenId = $this->wheelOdds->roll($this->wheelOdds->weightsForMinimumRarity($baseWeights, $minRarityId));
-
-        $rarity = $this->entityManager->getRepository(Rarities::class)->find($chosenId);
-        if ($rarity === null) {
-            return $this->json(['success' => false, 'message' => 'Rareté introuvable en base.'], 500);
+        $count = $request->request->getInt('count', 1);
+        if ($count < 1 || $count > self::MAX_TIRAGES) {
+            return $this->json(['success' => false, 'message' => sprintf('Nombre de tirages invalide (1 à %d).', self::MAX_TIRAGES)], 400);
         }
 
-        return $this->json([
-            'success' => true,
-            'rarityId' => $rarity->getId(),
-            'libelle' => $rarity->getLibelle(),
-        ]);
+        $weights = $this->wheelOdds->weightsForMinimumRarity($baseWeights, $minRarityId);
+        $repository = $this->entityManager->getRepository(Rarities::class);
+
+        $results = [];
+        for ($i = 0; $i < $count; $i++) {
+            $rarity = $repository->find($this->wheelOdds->roll($weights));
+            if ($rarity === null) {
+                return $this->json(['success' => false, 'message' => 'Rareté introuvable en base.'], 500);
+            }
+            $results[] = ['rarityId' => $rarity->getId(), 'libelle' => $rarity->getLibelle()];
+        }
+
+        return $this->json(['success' => true, 'results' => $results]);
     }
 
     #[Route('/anime/user/{id}/spin-card', name: 'app_wheel_anime_spin_card', methods: ['POST'])]
@@ -184,9 +194,9 @@ class WheelController extends AbstractController
         // Œuvres ayant au moins une carte, pour le filtre "tirer dans une œuvre précise".
         $titles = $this->entityManager->getRepository($type->cardClass())
             ->createQueryBuilder('c')
-            ->select('t.id, t.nom')
+            ->select('t.id, t.nom, t.surnoms')
             ->join('c.' . $type->titleProperty(), 't')
-            ->groupBy('t.id, t.nom')
+            ->groupBy('t.id, t.nom, t.surnoms')
             ->orderBy('t.nom', 'ASC')
             ->getQuery()
             ->getResult();
@@ -197,6 +207,7 @@ class WheelController extends AbstractController
             'rarities' => $this->getEligibleRaritiesAsArray(WheelOdds::RARITY_WEIGHTS),
             'rarities333' => $this->getEligibleRaritiesAsArray(WheelOdds::RARITY_WEIGHTS_333),
             'titles' => $titles,
+            'maxTirages' => self::MAX_TIRAGES,
         ]);
     }
 
@@ -214,9 +225,9 @@ class WheelController extends AbstractController
         $titleId = $request->request->get('titleId');
         $titleId = ($titleId !== null && $titleId !== '') ? (int) $titleId : null;
 
-        $eligible = $this->getEligibleCards($type, $rarityId, $titleId);
+        $eligible = $this->getEligibleCards($type, $user, $rarityId, $titleId);
         if (count($eligible) === 0) {
-            return $this->json(['success' => false, 'message' => 'Toutes les cartes de cette rareté sont déjà complètes.']);
+            return $this->json(['success' => false, 'message' => 'Aucune carte disponible dans cette rareté : stock épuisé ou déjà toutes possédées par ce joueur.']);
         }
 
         $winner = $eligible[array_rand($eligible)];
@@ -244,9 +255,11 @@ class WheelController extends AbstractController
         }
 
         try {
-            $cardAttributionService->attribuer($user, $card);
+            $cardAttributionService->attribuer($user, $card, unParJoueur: true);
         } catch (StockEpuiseException) {
             return $this->json(['success' => false, 'message' => 'Cette carte est maintenant en rupture de stock.']);
+        } catch (CarteDejaPossedeeException) {
+            return $this->json(['success' => false, 'message' => "{$user->getPseudo()} possède déjà cette carte."]);
         }
 
         return $this->json(['success' => true, 'message' => "✅ {$card->getNom()} attribuée à {$user->getPseudo()} !"]);
@@ -273,25 +286,35 @@ class WheelController extends AbstractController
     }
 
     /**
-     * Cartes d'une rareté (et éventuellement d'une œuvre) dont le stock n'est pas épuisé.
+     * Cartes d'une rareté (et éventuellement d'une œuvre) dont le stock n'est pas épuisé
+     * et que le joueur ne possède pas encore.
      *
      * Une seule requête : le total distribué est calculé par une sous-requête corrélée
      * au lieu d'un SUM lancé carte par carte.
      *
      * @return array<int, CardAnime|CardFilm|CardJeu>
      */
-    private function getEligibleCards(CardType $type, int $rarityId, ?int $titleId = null): array
+    private function getEligibleCards(CardType $type, User $user, int $rarityId, ?int $titleId = null): array
     {
         $distributed = $this->entityManager->createQueryBuilder()
             ->select('COALESCE(SUM(uc.quantity), 0)')
             ->from($type->userCardClass(), 'uc')
             ->where(sprintf('uc.%s = c', $type->cardProperty()));
 
+        $owned = $this->entityManager->createQueryBuilder()
+            ->select('1')
+            ->from($type->userCardClass(), 'own')
+            ->where(sprintf('own.%s = c', $type->cardProperty()))
+            ->andWhere('own.user = :user')
+            ->andWhere('own.quantity > 0');
+
         $qb = $this->entityManager->getRepository($type->cardClass())
             ->createQueryBuilder('c')
             ->where('c.rarity = :rarityId')
             ->andWhere('c.quantity > (' . $distributed->getDQL() . ')')
-            ->setParameter('rarityId', $rarityId);
+            ->andWhere('NOT EXISTS (' . $owned->getDQL() . ')')
+            ->setParameter('rarityId', $rarityId)
+            ->setParameter('user', $user);
 
         if ($titleId !== null) {
             $qb->andWhere(sprintf('IDENTITY(c.%s) = :titleId', $type->titleProperty()))

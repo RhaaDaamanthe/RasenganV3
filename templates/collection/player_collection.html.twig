@@ -134,7 +134,7 @@
     <div class="catalogue2">
         {% if paginatedCards is empty %}
             <div class="no-results">
-                <p>😔 Aucune carte trouvée avec ces critères.</p>
+                <p>Aucune carte trouvée</p>
                 {% if search or selectedRarity or selectedSection %}
                     <a href="{{ path(app.request.attributes.get('_route'), {'id': user.id}) }}">Réinitialiser les filtres</a>
                 {% else %}
@@ -161,7 +161,7 @@
                         {% if card.imagePath %}
                             <img src="{{ asset(card.imagePath) }}" alt="{{ card.nom }}">
                         {% else %}
-                            <img src="{{ asset('images/placeholder.png') }}" alt="{{ card.nom }}">
+                            <img src="{{ asset('images/placeholder.svg') }}" alt="{{ card.nom }}">
                         {% endif %}
                         <div class="card-content">
                             <h2 class="card-title">x{{ userCard.quantity }}</h2>
@@ -334,7 +334,7 @@
                             {% if card.imagePath %}
                                 <img src="{{ asset(card.imagePath) }}" alt="{{ card.nom }}">
                             {% else %}
-                                <img src="{{ asset('images/placeholder.png') }}" alt="{{ card.nom }}">
+                                <img src="{{ asset('images/placeholder.svg') }}" alt="{{ card.nom }}">
                             {% endif %}
                         {% else %}
                             <div class="showcase-empty-content">
@@ -394,7 +394,7 @@
                                     {% if card.imagePath %}
                                         <img src="{{ asset(card.imagePath) }}" alt="{{ card.nom }}">
                                     {% else %}
-                                        <img src="{{ asset('images/placeholder.png') }}" alt="{{ card.nom }}">
+                                        <img src="{{ asset('images/placeholder.svg') }}" alt="{{ card.nom }}">
                                     {% endif %}
                                 </div>
                             {% endfor %}

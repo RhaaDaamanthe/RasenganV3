@@ -16,8 +16,12 @@
         </div>
 
         <div class="actions-header">
-            {# Le bouton "Créer" est maintenant séparé des cartes et stylisé en orange #}
-            <a href="{{ path('app_card_anime_new') }}" class="btn btn-action">Créer une nouvelle carte</a>
+            <a href="{{ path('app_card_anime_editeur_new') }}" class="btn btn-action">
+                🎨 Créer avec l'éditeur
+            </a>
+            <a href="{{ path('app_card_anime_new') }}" class="btn btn-secondary">
+                Importer une carte déjà montée
+            </a>
 
             {# Barre de recherche ajoutée #}
             <div class="search-container">
@@ -51,7 +55,12 @@
                     </div>
 
                     <div class="admin-card-actions">
-                        <a href="{{ path('app_card_anime_edit', {'id': card_anime.id}) }}" class="btn btn-warning">Modifier</a>
+                        {% if card_anime.composee %}
+                            <a href="{{ path('app_card_anime_editeur_edit', {'id': card_anime.id}) }}" class="btn btn-warning">Modifier</a>
+                        {% else %}
+                            <a href="{{ path('app_card_anime_edit', {'id': card_anime.id}) }}" class="btn btn-warning">Modifier</a>
+                            <a href="{{ path('app_card_anime_editeur_edit', {'id': card_anime.id}) }}" class="btn btn-secondary">Passer à l'éditeur</a>
+                        {% endif %}
                         <form method="post" action="{{ path('app_card_anime_delete', {'id': card_anime.id}) }}" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette carte ?');">
                             <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ card_anime.id) }}">
                             <button type="submit" class="btn btn-danger">Supprimer</button>

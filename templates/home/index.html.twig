@@ -68,7 +68,7 @@
 
         .carousel-card img {
             width: 100%;
-            height: 260px;
+            aspect-ratio: 742 / 1024; /* proportions d'une carte : rien n'est rogné */
             object-fit: cover;
             border-radius: 14px;
             box-shadow: 0 6px 20px rgba(0,0,0,0.3);
@@ -83,13 +83,11 @@
         /* Responsive */
         @media (max-width: 900px) {
             .carousel-card { flex: 0 0 33.33%; }
-            .carousel-card img { height: 200px; }
             .hero-section { height: 500px; }
         }
 
         @media (max-width: 600px) {
             .carousel-card { flex: 0 0 50%; }
-            .carousel-card img { height: 160px; }
             .hero-section { height: 450px; }
         }
 
@@ -244,7 +242,7 @@
                         {% endfor %}
                     {% else %}
                         <div class="carousel-card">
-                            <img src="{{ asset('images/placeholder.png') }}" alt="Aucune image">
+                            <img src="{{ asset('images/placeholder.svg') }}" alt="Aucune image">
                         </div>
                     {% endif %}
                 </div>

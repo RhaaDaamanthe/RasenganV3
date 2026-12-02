@@ -3,5 +3,6 @@ services:
 ###> doctrine/doctrine-bundle ###
   database:
     ports:
-      - "5432"
+      # 3307 côté Windows pour ne pas entrer en conflit avec le MySQL de WAMP
+      - "3307:3306"
 ###< doctrine/doctrine-bundle ###

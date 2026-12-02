@@ -62,9 +62,9 @@ class WheelOddsTest extends TestCase
     {
         $weights = $this->odds->weightsForMinimumRarity(WheelOdds::RARITY_WEIGHTS, Rarities::RARE);
 
-        // 95 % à répartir entre Rare (35) et Épique (20), dans le même rapport.
-        self::assertEqualsWithDelta(95 * 35 / 55, $weights[Rarities::RARE], 1e-9);
-        self::assertEqualsWithDelta(95 * 20 / 55, $weights[Rarities::EPIQUE], 1e-9);
+        // 97 % à répartir entre Rare (35) et Épique (20), dans le même rapport.
+        self::assertEqualsWithDelta(97 * 35 / 55, $weights[Rarities::RARE], 1e-9);
+        self::assertEqualsWithDelta(97 * 20 / 55, $weights[Rarities::EPIQUE], 1e-9);
     }
 
     public function testMinimumLegendaryGivesLegendaryEveryTime(): void
@@ -85,15 +85,15 @@ class WheelOddsTest extends TestCase
 
     public function testPickUsesCumulativeThresholds(): void
     {
-        $weights = WheelOdds::RARITY_WEIGHTS; // 40 / 35 / 20 / 5
+        $weights = WheelOdds::RARITY_WEIGHTS; // 42 / 35 / 20 / 3
 
         self::assertSame(Rarities::COMMUNE, $this->odds->pick($weights, 1));
-        self::assertSame(Rarities::COMMUNE, $this->odds->pick($weights, 40));
-        self::assertSame(Rarities::RARE, $this->odds->pick($weights, 41));
-        self::assertSame(Rarities::RARE, $this->odds->pick($weights, 75));
-        self::assertSame(Rarities::EPIQUE, $this->odds->pick($weights, 76));
-        self::assertSame(Rarities::EPIQUE, $this->odds->pick($weights, 95));
-        self::assertSame(Rarities::LEGENDAIRE, $this->odds->pick($weights, 96));
+        self::assertSame(Rarities::COMMUNE, $this->odds->pick($weights, 42));
+        self::assertSame(Rarities::RARE, $this->odds->pick($weights, 43));
+        self::assertSame(Rarities::RARE, $this->odds->pick($weights, 77));
+        self::assertSame(Rarities::EPIQUE, $this->odds->pick($weights, 78));
+        self::assertSame(Rarities::EPIQUE, $this->odds->pick($weights, 97));
+        self::assertSame(Rarities::LEGENDAIRE, $this->odds->pick($weights, 98));
         self::assertSame(Rarities::LEGENDAIRE, $this->odds->pick($weights, 100));
     }
 
