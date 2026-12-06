@@ -216,6 +216,10 @@
         .recent-drop-type-film {
             background: #9f7aea;
         }
+
+        .recent-drop-type-jeu {
+            background: #48bb78;
+        }
     </style>
 {% endblock %}
 
@@ -281,7 +285,7 @@
                         <div class="recent-drop-info">
                             <span class="recent-drop-name">{{ drop.nom }}</span>
                             <span class="recent-drop-meta">
-                                <span class="recent-drop-type recent-drop-type-{{ drop.type|lower }}">{{ drop.type }}</span>
+                                <span class="recent-drop-type recent-drop-type-{{ drop.typeCle }}">{{ drop.type }}</span>
                                 {{ drop.rarite }} · obtenue par <strong>{{ drop.pseudo }}</strong>
                             </span>
                         </div>

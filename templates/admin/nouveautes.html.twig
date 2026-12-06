@@ -1,0 +1,77 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Dater des cartes{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('css/styles.css') }}" />
+    <link rel="stylesheet" href="{{ asset('css/admin.css') }}" />
+{% endblock %}
+
+{% block body %}
+    <main class="admin-container">
+        <div class="card-form-wrapper">
+            <h1>Nouveautés : dater des cartes</h1>
+            <p class="adm-nouv-aide">
+                Choisis la première et la dernière carte d'un lot : toutes les cartes entre les deux
+                (dans l'ordre de création) prennent la date choisie et apparaissent dans
+                <a href="{{ path('app_catalogue_nouveautes') }}">les nouveautés</a>.
+            </p>
+
+            <nav class="adm-nouv-onglets">
+                {% for t in ['anime', 'film', 'jeu'] %}
+                    <a href="{{ path('app_admin_nouveautes', {type: t}) }}" class="{{ t == type.value ? 'actif' }}">
+                        {{ {anime: 'Animés', film: 'Films & séries', jeu: 'Jeux vidéo'}[t] }}
+                    </a>
+                {% endfor %}
+            </nav>
+
+            {% if cartes is empty %}
+                <p>Aucune carte dans cette famille.</p>
+            {% else %}
+                <form method="post" class="form-upload">
+                    <input type="hidden" name="_token" value="{{ csrf_token('nouveautes_' ~ type.value) }}">
+
+                    <div class="form-row">
+                        {% for champ in [{nom: 'debut', label: 'De la carte'}, {nom: 'fin', label: 'À la carte'}] %}
+                            <div class="form-group">
+                                <label for="{{ champ.nom }}">{{ champ.label }}</label>
+                                <select id="{{ champ.nom }}" name="{{ champ.nom }}" class="form-control" data-recherche="Rechercher une carte..." required>
+                                    <option value=""></option>
+                                    {% for carte in cartes %}
+                                        {% set oeuvre = type.titleOf(carte) %}
+                                        <option value="{{ carte.id }}">
+                                            #{{ carte.id }} — {{ carte.nom }}{{ oeuvre ? ' (' ~ oeuvre.nom ~ ')' }}{{ carte.createdAt ? ' · ' ~ carte.createdAt|date('d/m/Y') }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="date">Date d'ajout</label>
+                            <input type="date" id="date" name="date" class="form-control" value="{{ aujourdhui|date('Y-m-d') }}">
+                        </div>
+                    </div>
+
+                    <div class="adm-nouv-actions">
+                        <button type="submit" name="action" value="dater" class="btn btn-primary">Dater ces cartes</button>
+                        <button type="submit" name="action" value="retirer" class="btn btn-secondary"
+                                onclick="return confirm('Retirer ces cartes des nouveautés ?')">Retirer la date</button>
+                    </div>
+                </form>
+            {% endif %}
+
+            <div class="card-form-footer">
+                <a href="{{ path('app_admin') }}" class="btn btn-secondary">← Retour à l'administration</a>
+            </div>
+        </div>
+    </main>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script src="{{ asset('js/select_recherche.js') }}"></script>
+{% endblock %}
