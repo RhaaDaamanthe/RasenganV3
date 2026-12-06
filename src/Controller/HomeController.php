@@ -104,6 +104,11 @@ final class HomeController extends AbstractController
                     $userCard instanceof UserCardFilm => 'Film',
                     default => 'Jeu vidéo',
                 },
+                'typeCle' => match (true) {
+                    $userCard instanceof UserCardAnime => 'anime',
+                    $userCard instanceof UserCardFilm => 'film',
+                    default => 'jeu',
+                },
                 'relative' => $this->formatRelativeTime($userCard->getObtainedAt()),
             ];
         }, $drops);
