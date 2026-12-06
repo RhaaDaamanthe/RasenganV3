@@ -70,6 +70,23 @@ class CatalogueController extends AbstractController
             $parJour[$jour]['cartes'][] = $entree;
         }
 
+        // Dans un même jour : de la plus rare à la plus commune, puis la plus récente d'abord.
+        $rang = [
+            Rarities::MYTHIQUE => 0,
+            Rarities::EVENT => 1,
+            Rarities::LEGENDAIRE => 2,
+            Rarities::EPIQUE => 3,
+            Rarities::RARE => 4,
+            Rarities::COMMUNE => 5,
+        ];
+        foreach ($parJour as &$jour) {
+            usort($jour['cartes'], fn (array $a, array $b) =>
+                ($rang[$a['carte']->getRarity()->getId()] ?? 9) <=> ($rang[$b['carte']->getRarity()->getId()] ?? 9)
+                ?: $b['carte']->getCreatedAt() <=> $a['carte']->getCreatedAt()
+            );
+        }
+        unset($jour);
+
         return $this->render('catalogue/nouveautes.html.twig', [
             'jours' => $parJour,
         ]);
