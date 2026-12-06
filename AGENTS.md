@@ -177,6 +177,7 @@ utiliser pour lister les cartes d'un joueur dans les trois familles.
 | Mon compte, paramètres, vitrine | `/mon-compte`, `/mon-compte/parametres`, `/mon-compte/parametres/vitrine` | `UserController` |
 | Joueurs et leurs collections | `/joueurs`, `/collection/{id}` | `CollectionController` |
 | Catalogue, wishlist, mythiques | `/catalogue/<type>/...` | `CatalogueController`, `WishlistController`, `MythicController` |
+| Nouveautés (dernières cartes ajoutées, par jour) | `/catalogue/nouveautes` | `CatalogueController` |
 | Échanges | `/echanges/...` | `TradeController` |
 | Accueil admin | `/admin` | `AdminController` |
 | Roue | `/admin/wheel/...` | `WheelController` |
@@ -261,7 +262,8 @@ carte. Pour du code commun aux trois familles, passer par cet enum plutôt que d
   recherche sur une œuvre doit passer par `RechercheTitre`.
 - **CardAnime / CardFilm / CardJeu** — la carte : `nom`, `description`, `imagePath`,
   `quantity` (tirage total), `rarity`, plus ses `requirements` si elle est mythique, et
-  `numero` / `composition` (`CompositionTrait`) si elle vient de l'éditeur. Les trois
+  `numero` / `composition` (`CompositionTrait`) si elle vient de l'éditeur. `createdAt` (`DateAjoutTrait`) : date d'ajout, posée par le constructeur, null pour
+  les cartes antérieures à son ajout ; alimente la page « Nouveautés ». Les trois
   familles sont **strictement parallèles** : toute évolution sur l'une doit être répercutée
   sur les autres (entité, repository, contrôleur, formulaire, template, et `CardType`).
 - **Rarities** — `libelle` (Communes, Rares, Épiques, Legendaires, Mythiques, Event) et

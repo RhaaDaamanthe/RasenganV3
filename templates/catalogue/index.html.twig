@@ -11,6 +11,7 @@
 {% block body %}
     <main>
         <h1 class="catalogue-title">Catalogue des cartes</h1>
+        <a href="{{ path('app_catalogue_nouveautes') }}" class="catalogue-nouveautes">✨ Dernières cartes ajoutées</a>
         <div class="main-catalogue">
             <div class="card" data-url="{{ path('app_catalogue_all_anime_cards') }}">
                 <img src="{{ asset('images/anime_catalogue.jpg') }}" alt="Animés"/>
