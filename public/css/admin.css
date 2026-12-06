@@ -1687,3 +1687,17 @@ body:has(.adm-accueil) {
     .adm-communs { grid-template-columns: 1fr; }
     .adm-zone { padding: 14px; }
 }
+
+/* Nouveautés : dater des cartes (templates/admin/nouveautes.html.twig) */
+.adm-nouv-aide { color: #4b5563; margin-bottom: 14px; }
+.adm-nouv-aide a { color: #800020; font-weight: 600; }
+.adm-nouv-onglets { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+.adm-nouv-onglets a {
+    padding: 6px 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 999px;
+    color: #1f2937;
+    text-decoration: none;
+}
+.adm-nouv-onglets a.actif { background: #800020; border-color: #800020; color: #fff; }
+.adm-nouv-actions { display: flex; gap: 10px; flex-wrap: wrap; }
