@@ -1,0 +1,50 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouveautés{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('css/styles.css') }}" />
+    <link rel="stylesheet" href="{{ asset('css/nouveautes.css') }}" />
+{% endblock %}
+
+{% block body %}
+    <main class="nouveautes">
+        <h1 class="nouveautes-title">Dernières cartes ajoutées</h1>
+        <a href="{{ path('app_catalogue') }}" class="nouveautes-retour">← Retour au catalogue</a>
+
+        {% for jour in jours %}
+            <section class="nouveautes-jour">
+                <p class="cards-count">
+                    <span class="cards-count-badge">
+                        Ajoutée{{ jour.cartes|length > 1 ? 's' : '' }} le {{ jour.date|date('d/m/Y') }}
+                        — {{ jour.cartes|length }} carte{{ jour.cartes|length > 1 ? 's' : '' }}
+                    </span>
+                </p>
+
+                <div class="catalogue2 nouveautes-grille">
+                    {% for entree in jour.cartes %}
+                        {% set card = entree.carte %}
+                        <div class="card{% if card.rarity.mythique %} mythic-card{% endif %}" data-rarete="{{ card.rarity.libelle }}">
+                            <img src="{{ card.imagePath ? asset(card.imagePath) : asset('images/placeholder.svg') }}" alt="{{ card.nom }}" loading="lazy">
+                            <div class="card-content">
+                                <h2 class="card-title nouveautes-nom">{{ card.nom }}</h2>
+                                <p>
+                                    {% if entree.oeuvre %}
+                                        <a href="{{ path('app_catalogue_' ~ entree.type.value ~ '_cards', {id: entree.oeuvre.id}) }}">{{ entree.oeuvre.nom }}</a>
+                                    {% endif %}
+                                </p>
+                                <p class="nouveautes-meta">{{ card.rarity.libelle }} · {{ entree.type.discordLabel }}</p>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+        {% else %}
+            <div class="no-results">
+                <p>Aucune nouvelle carte pour l'instant.</p>
+                <p>Les prochaines cartes ajoutées apparaîtront ici.</p>
+            </div>
+        {% endfor %}
+    </main>
+{% endblock %}

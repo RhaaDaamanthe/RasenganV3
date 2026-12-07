@@ -203,3 +203,20 @@ main {
     margin-top: 20px;
   }
 }
+
+/* Lien vers la page « Nouveautés » */
+.catalogue-nouveautes {
+  display: inline-block;
+  margin-top: 18px;
+  padding: 10px 24px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff8c00, #ffcc33);
+  color: #2b1600;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(255, 140, 0, 0.35);
+  transition: transform 0.2s ease;
+}
+
+.catalogue-nouveautes:hover {
+  transform: translateY(-2px);
+}

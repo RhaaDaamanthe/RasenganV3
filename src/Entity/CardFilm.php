@@ -12,6 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
 class CardFilm
 {
     use CompositionTrait;
+    use DateAjoutTrait;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -59,6 +60,7 @@ class CardFilm
         $this->userCardFilms = new ArrayCollection();
         $this->requirements = new ArrayCollection();
         $this->wishlistedByUsers = new ArrayCollection();
+        $this->createdAt = new \DateTimeImmutable();
     }
 
     public function getId(): ?int

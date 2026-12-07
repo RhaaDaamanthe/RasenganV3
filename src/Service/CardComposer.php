@@ -390,7 +390,8 @@ class CardComposer
         } while ($largeur > $zone['largeurMax'] && ($taille -= 2) > 10);
 
         $x = (int) round($zone['cx'] - $largeur / 2 - $b[0]);
-        $y = (int) round($zone['cy'] - ($b[1] + $b[7]) / 2);
+        [$haut, $bas] = self::encreVerticale($taille, $police, $texte, $b[2]);
+        $y = (int) round($zone['cy'] - ($haut + $bas) / 2);
 
         foreach ($couchesHalo as [$rayon, $opacite, $cle]) {
             [$r, $g, $bl] = $couleurs[$cle];
@@ -403,6 +404,38 @@ class CardComposer
         }
         [$r, $g, $bl] = $couleurs['remplissage'];
         imagettftext($carte, $taille, 0, $x, $y, imagecolorallocate($carte, $r, $g, $bl), $police, $texte);
+    }
+
+    /**
+     * Haut et bas réels de l'encre, relatifs à la ligne de base (haut négatif), mesurés en
+     * dessinant le texte : imagettfbbox() varie selon la libgd (la libgd système inclut la
+     * descente de la police, le texte remontait en prod). Équivalent d'actualBoundingBox en JS.
+     *
+     * @return array{int, int}
+     */
+    private static function encreVerticale(int $taille, string $police, string $texte, int $largeur): array
+    {
+        $px = (int) ceil($taille * 4 / 3);
+        $w = max(1, $largeur + 2 * $px);
+        $h = 4 * $px;
+        $base = 2 * $px;
+        $img = imagecreatetruecolor($w, $h);
+        imagefill($img, 0, 0, imagecolorallocate($img, 255, 255, 255));
+        // Couleur négative : sans anticrénelage, chaque pixel touché est noir.
+        imagettftext($img, $taille, 0, $px, $base, -imagecolorallocate($img, 0, 0, 0), $police, $texte);
+
+        $haut = $bas = null;
+        for ($y = 0; $y < $h; ++$y) {
+            for ($x = 0; $x < $w; ++$x) {
+                if ((imagecolorat($img, $x, $y) & 0xFF) < 128) {
+                    $haut ??= $y;
+                    $bas = $y + 1;
+                    break;
+                }
+            }
+        }
+
+        return $haut === null ? [0, 0] : [$haut - $base, $bas - $base];
     }
 
     private function chargerImage(string $chemin): \GdImage

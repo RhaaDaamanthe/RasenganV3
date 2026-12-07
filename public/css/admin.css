@@ -1504,14 +1504,15 @@ body:has(.adm-accueil) {
 .adm-jeu   { --c: #7c3aed; --c2: #a78bfa; --c3: #5b21b6; --cbg: #f4efff; }
 
 .adm-titre {
-    display: inline-block;
+    display: block;
+    width: fit-content;
     color: #fff;
     background: linear-gradient(135deg, #d36e44, #800020);
     padding: 8px 22px;
     border-radius: 12px;
     box-shadow: 0 8px 20px -10px #800020;
     font-size: 2rem;
-    margin: 0 0 18px;
+    margin: 0 auto 18px;
 }
 
 .adm-zone {
@@ -1686,3 +1687,17 @@ body:has(.adm-accueil) {
     .adm-communs { grid-template-columns: 1fr; }
     .adm-zone { padding: 14px; }
 }
+
+/* Nouveautés : dater des cartes (templates/admin/nouveautes.html.twig) */
+.adm-nouv-aide { color: #4b5563; margin-bottom: 14px; }
+.adm-nouv-aide a { color: #800020; font-weight: 600; }
+.adm-nouv-onglets { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+.adm-nouv-onglets a {
+    padding: 6px 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 999px;
+    color: #1f2937;
+    text-decoration: none;
+}
+.adm-nouv-onglets a.actif { background: #800020; border-color: #800020; color: #fff; }
+.adm-nouv-actions { display: flex; gap: 10px; flex-wrap: wrap; }
