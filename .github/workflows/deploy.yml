@@ -1,0 +1,59 @@
+name: Déploiement IONOS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency: deploy
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ vars.PHP_VERSION || '8.3' }}   # même version que le PHP de l'hébergement
+          extensions: gd, zip, pdo_mysql
+
+      - name: Tests (bloquent le déploiement en cas d'échec)
+        run: |
+          composer install --no-scripts --no-interaction
+          vendor/bin/phpunit
+
+      - name: Dépendances de prod
+        run: composer install --no-dev --optimize-autoloader --no-scripts --no-interaction
+
+      - name: Clé SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts
+
+      # Sur l'hébergement, la racine web est la racine du projet : le contenu de
+      # public/ est mis à plat à côté de vendor/, src/... (cf. public/index.php).
+      # Pas de --delete : les uploads (images/Cartes, sources_*) et .env vivent sur le serveur.
+      - name: Envoi des fichiers
+        env:
+          DEST: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.DEPLOY_PATH }}/
+        run: |
+          rsync -rlz -e "ssh -i $HOME/.ssh/id_deploy" \
+            --exclude=/.git --exclude=/.github --exclude=/public --exclude=/var \
+            --exclude=/tests --exclude=/docker --exclude='/.env*' --exclude='/compose*' \
+            ./ "$DEST"
+          rsync -rlz -e "ssh -i $HOME/.ssh/id_deploy" \
+            --exclude=/images/Cartes --exclude='/images/sources_*' \
+            public/ "$DEST"
+
+      - name: Migrations et cache
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" \
+            "cd '${{ secrets.DEPLOY_PATH }}' \
+             && ${{ vars.PHP_BIN || 'php' }} bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration --env=prod \
+             && ${{ vars.PHP_BIN || 'php' }} bin/console cache:clear --env=prod"

@@ -2,23 +2,35 @@
 
 namespace App\Tests;
 
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use App\Kernel;
+use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 /**
  * Carte de remplacement servie en dev quand une image de public/images/Cartes/ manque.
  */
-final class ImagePlaceholderControllerTest extends KernelTestCase
+final class ImagePlaceholderControllerTest extends TestCase
 {
-    protected static function getKernelClass(): string
+    private ?Kernel $kernel = null;
+
+    // Kernel démarré à la main : KernelTestCase exige framework.test, absent en dev / prod.
+    private function demarrer(string $env, bool $debug): Kernel
     {
-        return \App\Kernel::class;
+        $this->kernel = new Kernel($env, $debug);
+        $this->kernel->boot();
+
+        return $this->kernel;
+    }
+
+    protected function tearDown(): void
+    {
+        $this->kernel?->shutdown();
     }
 
     private function requete(string $url): \Symfony\Component\HttpFoundation\Response
     {
-        $kernel = self::bootKernel(['environment' => 'dev', 'debug' => true]);
+        $kernel = $this->demarrer('dev', true);
 
         return $kernel->handle(Request::create($url), HttpKernelInterface::MAIN_REQUEST, false);
     }
@@ -42,7 +54,7 @@ final class ImagePlaceholderControllerTest extends KernelTestCase
 
     public function testLaRouteNExistePasEnProd(): void
     {
-        $kernel = self::bootKernel(['environment' => 'prod', 'debug' => false]);
+        $kernel = $this->demarrer('prod', false);
 
         self::assertNull($kernel->getContainer()->get('router')->getRouteCollection()->get('app_dev_image_carte'));
     }

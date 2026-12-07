@@ -386,6 +386,10 @@ carte montée (`app_card_<type>_new`) reste disponible. L'accueil admin a une se
   évolution change ce qu'il décrit (nouveau service, entité, route, commande, test).
 - Ne pas committer `.env` (il contient l'`APP_SECRET`, les identifiants de base et les
   webhooks Discord réels) et ne pas relayer son contenu.
+- Déploiement : un push sur `main` déclenche `.github/workflows/deploy.yml` (IONOS, rsync
+  SSH : PHPUnit d'abord, un test en échec bloque tout ; `vendor/` construit en CI, contenu de `public/` mis à plat à la racine, sans
+  toucher `.env*` ni les uploads, puis migrations + `cache:clear`). Secrets GitHub
+  `SSH_HOST`, `SSH_USER`, `SSH_KEY`, `DEPLOY_PATH` ; variables `PHP_BIN`, `PHP_VERSION`.
 - Git : branche de travail `develop`, PR vers `main`. Messages de commit au format
   `type : description` (`feat`, `fix`, `chore`...).
 
