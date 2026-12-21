@@ -1,0 +1,249 @@
+/* Listes de cartes du catalogue (templates/catalogue/{anime,film,jeu}Cards.html.twig) :
+   barre de recherche / filtres (_filtres.html.twig) et pagination (_pagination.html.twig). */
+
+.cat-barre {
+  max-width: 900px;
+  margin: 10px auto 22px;
+  text-align: center;
+}
+
+/* --- Titre + retour --- */
+
+.cat-entete {
+  position: relative;
+  margin-bottom: 18px;
+}
+
+.cat-titre {
+  margin: 0;
+  padding: 0 150px;
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+}
+
+.cat-retour {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  backdrop-filter: blur(6px);
+  transition: background 0.2s;
+}
+
+.cat-retour:hover {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* --- Recherche --- */
+
+.cat-recherche {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 20px;
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+}
+
+.cat-recherche > i {
+  color: #9ca3af;
+}
+
+.cat-recherche input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 4px;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 1rem;
+  color: #1f2937;
+}
+
+.cat-recherche button {
+  padding: 10px 22px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff8c00, #e0532f);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.2s;
+}
+
+.cat-recherche button:hover {
+  filter: brightness(1.08);
+}
+
+.cat-recherche:focus-within {
+  box-shadow: 0 0 0 3px rgba(255, 140, 0, 0.45), 0 10px 28px rgba(0, 0, 0, 0.18);
+}
+
+/* --- Pastilles de rareté --- */
+
+.cat-raretes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.cat-raretes a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  backdrop-filter: blur(6px);
+  transition: background 0.2s, transform 0.2s;
+}
+
+/* Point de couleur de la rareté */
+.cat-raretes a[class*="cat-r"]::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--r);
+}
+
+.cat-raretes a:hover {
+  background: rgba(0, 0, 0, 0.35);
+  transform: translateY(-1px);
+}
+
+.cat-raretes a.actif {
+  background: #fff;
+  color: #800020;
+}
+
+.cat-r1 { --r: #8a8f98; }
+.cat-r2 { --r: #2f80ed; }
+.cat-r3 { --r: #9b51e0; }
+.cat-r4 { --r: #f2a900; }
+.cat-r5 { --r: #e03e2f; }
+.cat-r6 { --r: #1fa97a; }
+
+/* --- Résumé --- */
+
+.cat-resume {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin: 14px 0 0;
+  color: rgba(255, 255, 255, 0.92);
+  font-weight: 600;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+}
+
+.cat-resume strong {
+  font-size: 1.15rem;
+  color: #fff;
+}
+
+.cat-reinit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* --- Pagination --- */
+
+.cat-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin: 10px auto 26px;
+}
+
+.cat-pagination + .catalogue2 {
+  padding-top: 0;
+}
+
+.catalogue2 + .cat-pagination {
+  margin: 36px auto 10px;
+}
+
+.cat-page,
+.cat-page-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.22);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  backdrop-filter: blur(6px);
+  transition: background 0.2s, transform 0.2s;
+}
+
+a.cat-page:hover,
+a.cat-page-nav:hover {
+  background: rgba(0, 0, 0, 0.35);
+  transform: translateY(-1px);
+}
+
+.cat-page.actif {
+  background: #fff;
+  color: #800020;
+}
+
+.cat-page-nav.is-off {
+  opacity: 0.35;
+}
+
+.cat-page-points {
+  padding: 0 4px;
+  color: #fff;
+  font-weight: 700;
+}
+
+/* --- Mobile --- */
+
+@media (max-width: 720px) {
+  .cat-titre {
+    padding: 0;
+    font-size: 1.7rem;
+  }
+
+  .cat-retour {
+    position: static;
+    transform: none;
+    margin-bottom: 10px;
+  }
+
+  .cat-recherche button {
+    padding: 10px 14px;
+  }
+}

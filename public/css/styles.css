@@ -1111,3 +1111,28 @@ select {
         gap: 5px;
     }
 }
+
+/* Titre de section dans la grille du catalogue (cartes Event regroupées par événement). */
+.catalogue2 .catalogue-section {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 2px;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.3);
+}
+
+.catalogue2 .catalogue-section:first-child {
+  margin-top: 0;
+}
+
+.catalogue2 .catalogue-section::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.35);
+}

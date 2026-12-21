@@ -13,6 +13,7 @@ class CardAnime
 {
     use CompositionTrait;
     use DateAjoutTrait;
+    use EvenementTrait;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

@@ -18,7 +18,6 @@ use Symfony\Component\Routing\Attribute\Route;
 class CatalogueController extends AbstractController
 {
     private const CARDS_PER_PAGE = 100;
-    private const NOUVEAUTES_MAX = 100;
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -36,41 +35,39 @@ class CatalogueController extends AbstractController
     }
 
     /**
-     * Dernières cartes ajoutées, toutes familles confondues, regroupées par jour d'ajout.
-     * Les cartes créées avant l'ajout de la date (`createdAt` null) n'y figurent pas.
+     * Cartes ajoutées, toutes familles confondues, un jour d'ajout par page (page 1 = jour le
+     * plus récent). La date est posée automatiquement à la création de la carte ; les cartes
+     * créées avant son ajout (`createdAt` null) n'y figurent pas.
      */
     #[Route('/catalogue/nouveautes', name: 'app_catalogue_nouveautes')]
-    public function nouveautes(): Response
+    public function nouveautes(Request $request): Response
     {
-        $cartes = [];
-        foreach (CardType::cases() as $type) {
-            $resultats = $this->entityManager->getRepository($type->cardClass())
-                ->createQueryBuilder('c')
-                ->addSelect('r', 't')
-                ->join('c.rarity', 'r')
-                ->join('c.' . $type->titleProperty(), 't')
-                ->where('c.createdAt IS NOT NULL')
-                ->orderBy('c.createdAt', 'DESC')
-                ->addOrderBy('c.id', 'DESC')
-                ->setMaxResults(self::NOUVEAUTES_MAX)
-                ->getQuery()
-                ->getResult();
+        $jours = $this->joursDAjout();
+        $page = min(max(1, $request->query->getInt('page', 1)), max(1, count($jours)));
+        $jour = $jours[$page - 1] ?? null;
 
-            foreach ($resultats as $carte) {
-                $cartes[] = ['carte' => $carte, 'type' => $type, 'oeuvre' => $type->titleOf($carte)];
+        $cartes = [];
+        if ($jour !== null) {
+            $debut = new \DateTimeImmutable($jour);
+            foreach (CardType::cases() as $type) {
+                $resultats = $this->entityManager->getRepository($type->cardClass())
+                    ->createQueryBuilder('c')
+                    ->addSelect('r', 't')
+                    ->join('c.rarity', 'r')
+                    ->leftJoin('c.' . $type->titleProperty(), 't')
+                    ->where('c.createdAt >= :debut AND c.createdAt < :fin')
+                    ->setParameter('debut', $debut)
+                    ->setParameter('fin', $debut->modify('+1 day'))
+                    ->getQuery()
+                    ->getResult();
+
+                foreach ($resultats as $carte) {
+                    $cartes[] = ['carte' => $carte, 'type' => $type, 'oeuvre' => $type->titleOf($carte)];
+                }
             }
         }
 
-        usort($cartes, fn (array $a, array $b) => $b['carte']->getCreatedAt() <=> $a['carte']->getCreatedAt());
-
-        $parJour = [];
-        foreach (array_slice($cartes, 0, self::NOUVEAUTES_MAX) as $entree) {
-            $jour = $entree['carte']->getCreatedAt()->format('Y-m-d');
-            $parJour[$jour] ??= ['date' => $entree['carte']->getCreatedAt(), 'cartes' => []];
-            $parJour[$jour]['cartes'][] = $entree;
-        }
-
-        // Dans un même jour : de la plus rare à la plus commune, puis la plus récente d'abord.
+        // De la plus rare à la plus commune, puis la plus récente d'abord.
         $rang = [
             Rarities::MYTHIQUE => 0,
             Rarities::EVENT => 1,
@@ -79,17 +76,83 @@ class CatalogueController extends AbstractController
             Rarities::RARE => 4,
             Rarities::COMMUNE => 5,
         ];
-        foreach ($parJour as &$jour) {
-            usort($jour['cartes'], fn (array $a, array $b) =>
-                ($rang[$a['carte']->getRarity()->getId()] ?? 9) <=> ($rang[$b['carte']->getRarity()->getId()] ?? 9)
-                ?: $b['carte']->getCreatedAt() <=> $a['carte']->getCreatedAt()
-            );
+        usort($cartes, fn (array $a, array $b) =>
+            ($rang[$a['carte']->getRarity()->getId()] ?? 9) <=> ($rang[$b['carte']->getRarity()->getId()] ?? 9)
+            ?: $b['carte']->getCreatedAt() <=> $a['carte']->getCreatedAt()
+        );
+
+        // Nombre de cartes par rareté, dans le même ordre (pastilles du résumé).
+        $parRarete = [];
+        foreach ($cartes as $entree) {
+            $rarete = $entree['carte']->getRarity();
+            $parRarete[$rarete->getId()] ??= ['id' => $rarete->getId(), 'libelle' => $rarete->getLibelle(), 'nombre' => 0];
+            $parRarete[$rarete->getId()]['nombre']++;
         }
-        unset($jour);
+
+        // Une section par famille (animés, films, jeux), dans l'ordre de CardType.
+        $parFamille = [];
+        foreach (CardType::cases() as $type) {
+            $liste = array_values(array_filter($cartes, fn (array $e) => $e['type'] === $type));
+            if ($liste !== []) {
+                $parFamille[$type->value] = $liste;
+            }
+        }
 
         return $this->render('catalogue/nouveautes.html.twig', [
-            'jours' => $parJour,
+            'jour' => $jour !== null ? self::dateEnFrancais($jour) : null,
+            'nbCartes' => count($cartes),
+            'parFamille' => $parFamille,
+            'parRarete' => $parRarete,
+            'page' => $page,
+            'nbPages' => count($jours),
+            // Page 1 = jour le plus récent : « plus récent » = page - 1, « plus ancien » = page + 1.
+            'plusRecent' => isset($jours[$page - 2]) ? self::dateEnFrancais($jours[$page - 2], court: true) : null,
+            'plusAncien' => isset($jours[$page]) ? self::dateEnFrancais($jours[$page], court: true) : null,
         ]);
+    }
+
+    /**
+     * « mardi 2 décembre 2026 », ou « 02/12 » en version courte (sans dépendre d'intl).
+     */
+    private static function dateEnFrancais(string $jour, bool $court = false): string
+    {
+        $date = new \DateTimeImmutable($jour);
+        if ($court) {
+            return $date->format('d/m');
+        }
+
+        $jours = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+        $mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+        return sprintf('%s %d %s %s', $jours[(int) $date->format('w')], (int) $date->format('j'), $mois[(int) $date->format('n') - 1], $date->format('Y'));
+    }
+
+    /**
+     * Jours (Y-m-d) où au moins une carte a été ajoutée, du plus récent au plus ancien.
+     *
+     * @return list<string>
+     */
+    private function joursDAjout(): array
+    {
+        $jours = [];
+        foreach (CardType::cases() as $type) {
+            $dates = $this->entityManager->getRepository($type->cardClass())
+                ->createQueryBuilder('c')
+                ->select('c.createdAt')
+                ->where('c.createdAt IS NOT NULL')
+                ->getQuery()
+                ->getSingleColumnResult();
+
+            foreach ($dates as $date) {
+                // Résultat scalaire : chaîne brute de la base ("Y-m-d H:i:s"), pas un objet date.
+                $jours[$date instanceof \DateTimeInterface ? $date->format('Y-m-d') : substr((string) $date, 0, 10)] = true;
+            }
+        }
+
+        $jours = array_keys($jours);
+        rsort($jours);
+
+        return $jours;
     }
 
     #[Route('/catalogue/anime/{id}', name: 'app_catalogue_anime_cards')]

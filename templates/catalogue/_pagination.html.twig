@@ -1,0 +1,28 @@
+{#
+    Pagination des listes de cartes du catalogue ; garde les autres paramètres de l'URL
+    (recherche, rareté). Variables : currentPage, totalPages.
+#}
+{% if totalPages > 1 %}
+    {% set params = app.request.query.all %}
+    <nav class="cat-pagination" aria-label="Pages">
+        {% if currentPage > 1 %}
+            <a href="?{{ params|merge({page: currentPage - 1})|url_encode }}" class="cat-page-nav" aria-label="Page précédente"><i class="fa-solid fa-chevron-left"></i></a>
+        {% else %}
+            <span class="cat-page-nav is-off"><i class="fa-solid fa-chevron-left"></i></span>
+        {% endif %}
+
+        {% for i in 1..totalPages %}
+            {% if i == 1 or i == totalPages or (i >= currentPage - 2 and i <= currentPage + 2) %}
+                <a href="?{{ params|merge({page: i})|url_encode }}" class="cat-page{{ i == currentPage ? ' actif' }}">{{ i }}</a>
+            {% elseif i == currentPage - 3 or i == currentPage + 3 %}
+                <span class="cat-page-points">…</span>
+            {% endif %}
+        {% endfor %}
+
+        {% if currentPage < totalPages %}
+            <a href="?{{ params|merge({page: currentPage + 1})|url_encode }}" class="cat-page-nav" aria-label="Page suivante"><i class="fa-solid fa-chevron-right"></i></a>
+        {% else %}
+            <span class="cat-page-nav is-off"><i class="fa-solid fa-chevron-right"></i></span>
+        {% endif %}
+    </nav>
+{% endif %}

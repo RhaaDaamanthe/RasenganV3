@@ -84,6 +84,16 @@ class WheelOdds
     }
 
     /**
+     * Rareté garantie : la roue tombe toujours sur celle-ci.
+     *
+     * @return array<int, int>
+     */
+    public function weightsForFixedRarity(int $rarityId): array
+    {
+        return [$rarityId => 100];
+    }
+
+    /**
      * Choisit une rareté pour un jet de dé donné.
      *
      * @param array<int, float|int> $weights table dont la somme vaut 100

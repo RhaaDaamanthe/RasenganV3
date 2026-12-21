@@ -14,6 +14,8 @@
             {{ form_row(form.rarity) }}
             {{ form_row(form.numero) }}
         </div>
+        {{ form_row(form.evenement) }}
+        {% include '_evenements_datalist.html.twig' %}
         {{ form_row(form.image) }}
         {{ form_row(form.description) }}
 

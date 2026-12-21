@@ -25,6 +25,7 @@ services:
         exclude:
             - '../src/DependencyInjection/'
             - '../src/Entity/'
+            - '../src/Asset/'
             - '../src/Kernel.php'
             - '../src/Tests/'
 
@@ -36,3 +37,13 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+# Dev : les images de cartes absentes en local sont remplacées dans la page même
+# (data URI), sans requête au serveur (voir App\Asset\PlaceholderPackages).
+when@dev:
+    services:
+        App\Asset\PlaceholderPackages:
+            decorates: assets.packages
+            arguments:
+                $inner: '@.inner'
+                $publicDir: '%app.public_dir%'

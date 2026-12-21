@@ -103,7 +103,25 @@ document.addEventListener("DOMContentLoaded", () => {
     // Reproduit côté client la même logique que WheelOdds::weightsForMinimumRarity() :
     // le taux de Légendaire (id 4) reste toujours à son poids de base, seules les
     // raretés en dessous se redistribuent le reste entre elles.
-    function getWeightedRarities(baseTable, minRarityId) {
+    // Valeur du menu « Rareté » : "" (taux classiques), "min:<id>" (plancher) ou
+    // "fixe:<id>" (rareté garantie).
+    function rarityFilter() {
+        const [kind, id] = (minRaritySelect.value || "").split(":");
+        return {
+            minRarityId: kind === "min" ? id : "",
+            fixedRarityId: kind === "fixe" ? id : "",
+        };
+    }
+
+    function getWeightedRarities(baseTable, filter) {
+        if (filter.fixedRarityId) {
+            const fixed = baseTable.find(r => r.id === parseInt(filter.fixedRarityId, 10));
+            if (fixed) {
+                return [{ ...fixed, weight: 100 }];
+            }
+        }
+
+        const minRarityId = filter.minRarityId;
         if (!minRarityId) {
             return baseTable;
         }
@@ -293,7 +311,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function spinRarityRow(rowEls, rarityId, libelle) {
         const baseTable = getBaseRarityTable();
         const winnerRarity = baseTable.find(r => r.id === rarityId) || { id: rarityId, libelle };
-        const items = buildStripItems(getWeightedRarities(baseTable, minRaritySelect.value), winnerRarity);
+        const items = buildStripItems(getWeightedRarities(baseTable, rarityFilter()), winnerRarity);
 
         return spinReel(rowEls.viewport, rowEls.strip, items, renderRarityItem);
     }
@@ -367,7 +385,7 @@ document.addEventListener("DOMContentLoaded", () => {
             collapse(wheelResult);
         }
 
-        post(spinRarityUrl, { mode: modeSelect.value, minRarityId: minRaritySelect.value, count: 1 })
+        post(spinRarityUrl, { mode: modeSelect.value, ...rarityFilter(), count: 1 })
             .then(data => {
                 if (!data.success) {
                     statusMessage.textContent = data.message || "Impossible de relancer la rareté.";
@@ -446,7 +464,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const rows = buildRarityRows(count);
 
-        post(spinRarityUrl, { mode: modeSelect.value, minRarityId: minRaritySelect.value, count })
+        post(spinRarityUrl, { mode: modeSelect.value, ...rarityFilter(), count })
             .then(data => {
                 if (!data.success) {
                     busy = false;
