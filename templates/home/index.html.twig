@@ -185,20 +185,6 @@
             object-fit: cover;
         }
 
-        .drop-famille {
-            position: absolute;
-            top: 8px;
-            left: 8px;
-            padding: 2px 8px;
-            border-radius: 999px;
-            font-size: 0.68rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            color: #fff;
-            background: rgba(0, 0, 0, 0.6);
-            backdrop-filter: blur(4px);
-        }
-
         .drop-infos {
             display: flex;
             flex-direction: column;
@@ -389,7 +375,6 @@
                     <li class="drop drop-r{{ drop.rariteId }}" data-famille="{{ drop.typeCle }}"{% if app.user and drop.userId == app.user.id %} data-moi{% endif %}{% if loop.index > dropsVisibles %} hidden{% endif %}>
                         <div class="drop-image">
                             <img src="{{ drop.imagePath ? asset(drop.imagePath) : asset('images/placeholder.svg') }}" alt="{{ drop.nom }} ({{ drop.rarite }})" title="{{ drop.nom }}" loading="lazy" data-zoom>
-                            <span class="drop-famille">{{ drop.type }}</span>
                         </div>
                         <div class="drop-infos">
                             <span class="drop-bas">
