@@ -59,7 +59,7 @@
                     <div class="nouv-grille">
                         {% for entree in liste %}
                             {% set card = entree.carte %}
-                            {% set image %}<img src="{{ card.imagePath ? asset(card.imagePath) : asset('images/placeholder.svg') }}" alt="{{ card.nom }}" title="{{ card.nom }}" loading="lazy">{% endset %}
+                            {% set image %}<img src="{{ card.imagePath ? asset(card.imagePath) : asset('images/placeholder.svg') }}" alt="{{ card.nom }}" title="{{ card.nom }}" loading="lazy" data-zoom>{% endset %}
                             {% if entree.oeuvre %}
                                 <a class="nouv-carte nouv-r{{ card.rarity.id }}" href="{{ path('app_catalogue_' ~ entree.type.value ~ '_cards', {id: entree.oeuvre.id}) }}">{{ image }}</a>
                             {% else %}

@@ -92,133 +92,225 @@
         }
 
         /* ============= HISTORIQUE DES DERNIERS DROPS ============= */
-        .recent-drops-container {
-            max-width: 800px;
-            margin: 2rem auto 3rem;
+        .drops {
+            max-width: 1200px;
+            margin: 2.5rem auto 3rem;
             padding: 0 2rem;
         }
 
-        .recent-drops-toggle {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: linear-gradient(135deg, #f6f8ff 0%, #ffffff 100%);
-            border: none;
-            border-radius: 16px;
-            padding: 16px 22px;
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: #2d3748;
-            cursor: pointer;
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
-            transition: box-shadow 0.2s ease;
-        }
-
-        .recent-drops-toggle:hover {
-            box-shadow: 0 10px 34px rgba(0, 0, 0, 0.15);
-        }
-
-        .recent-drops-chevron {
-            transition: transform 0.3s ease;
-        }
-
-        .recent-drops-toggle[aria-expanded="true"] .recent-drops-chevron {
-            transform: rotate(180deg);
-        }
-
-        .recent-drops-panel {
-            max-height: 0;
-            overflow: hidden;
-            transition: max-height 0.4s ease;
-            background: #fff;
-            border-radius: 0 0 16px 16px;
-        }
-
-        .recent-drops-panel.expanded {
-            max-height: 700px;
-        }
-
-        .recent-drops-list {
-            list-style: none;
-            margin: 0;
-            padding: 6px 22px 18px;
-        }
-
-        .recent-drop-item {
+        .drops-titre {
             display: flex;
             align-items: center;
             gap: 12px;
-            padding: 10px 0;
-            border-bottom: 1px solid #f0f2f5;
+            margin: 0 0 18px;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #fff;
+            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
         }
 
-        .recent-drop-item:last-child {
-            border-bottom: none;
-        }
-
-        .recent-drop-item img {
-            width: 42px;
-            height: 42px;
-            object-fit: cover;
-            border-radius: 8px;
-            border: 2px solid #fa9d11;
-            flex-shrink: 0;
-        }
-
-        .recent-drop-info {
+        .drops-titre::after {
+            content: "";
             flex: 1;
-            min-width: 0;
+            height: 2px;
+            border-radius: 2px;
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        .drops-bascule {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0;
+            border: none;
+            background: none;
+            color: inherit;
+            font: inherit;
+            text-shadow: inherit;
+            cursor: pointer;
+        }
+
+        .drops-chevron {
+            font-size: 0.9rem;
+            transition: transform 0.25s ease;
+        }
+
+        .drops-bascule[aria-expanded="false"] .drops-chevron {
+            transform: rotate(180deg);
+        }
+
+        #dropsContenu[hidden] {
+            display: none;
+        }
+
+        .drops-grille {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 16px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .drop {
+            --r: #8a8f98;
             display: flex;
             flex-direction: column;
+            border-radius: 14px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.96);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
 
-        .recent-drop-name {
+        .drop:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 0 3px var(--r), 0 14px 26px rgba(0, 0, 0, 0.25);
+        }
+
+        .drop[hidden] {
+            display: none;
+        }
+
+        .drop-image {
+            position: relative;
+            aspect-ratio: 742 / 1024;
+            background: #1f2430;
+        }
+
+        .drop-image img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .drop-famille {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.68rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+        }
+
+        .drop-infos {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 9px 10px 10px;
+            border-top: 3px solid var(--r);
+            min-width: 0;
+        }
+
+        .drop-bas {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            color: #6b7280;
+        }
+
+        .drop-joueur {
             font-weight: 700;
-            color: #2d3748;
+            color: #800020;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+            text-decoration: none;
         }
 
-        .recent-drop-meta {
-            font-size: 0.85rem;
-            color: #718096;
+        a.drop-joueur:hover {
+            text-decoration: underline;
         }
 
-        .recent-drop-time {
-            font-size: 0.8rem;
-            color: #a0aec0;
+        .drop-temps {
             white-space: nowrap;
         }
 
-        .recent-drop-empty {
-            text-align: center;
-            color: #999;
-            padding: 20px 0;
+        /* Couleur par rareté (ids de Rarities) */
+        .drop-r1 { --r: #8a8f98; }
+        .drop-r2 { --r: #2f80ed; }
+        .drop-r3 { --r: #9b51e0; }
+        .drop-r4 { --r: #f2a900; }
+        .drop-r5 { --r: #e03e2f; }
+        .drop-r6 { --r: #1fa97a; }
+
+        .drops-filtres {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: -4px 0 16px;
         }
 
-        .recent-drop-type {
-            display: inline-block;
-            font-size: 0.7rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            padding: 1px 7px;
+        .drops-filtres button {
+            padding: 7px 14px;
+            border: none;
             border-radius: 999px;
-            margin-right: 6px;
+            background: rgba(0, 0, 0, 0.22);
             color: #fff;
+            font: inherit;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+            transition: background 0.2s;
         }
 
-        .recent-drop-type-anime {
-            background: #4299e1;
+        .drops-filtres button:hover {
+            background: rgba(0, 0, 0, 0.35);
         }
 
-        .recent-drop-type-film {
-            background: #9f7aea;
+        .drops-filtres button.actif {
+            background: #fff;
+            color: #800020;
         }
 
-        .recent-drop-type-jeu {
-            background: #48bb78;
+        .drops-plus[hidden],
+        .drops-vide[hidden] {
+            display: none;
+        }
+
+        .drops-plus {
+            display: block;
+            margin: 22px auto 0;
+            padding: 10px 24px;
+            border: none;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.25);
+            color: #fff;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+            transition: background 0.2s;
+        }
+
+        .drops-plus:hover {
+            background: #ff8c00;
+        }
+
+        .drops-vide {
+            padding: 24px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.96);
+            color: #6b7280;
+            text-align: center;
+        }
+
+        @media (max-width: 1100px) {
+            .drops-grille { grid-template-columns: repeat(4, 1fr); }
+        }
+
+        @media (max-width: 640px) {
+            .drops { padding: 0 1rem; }
+            .drops-grille { grid-template-columns: repeat(2, 1fr); gap: 12px; }
         }
     </style>
 {% endblock %}
@@ -270,33 +362,54 @@
     </div>
 
     <!-- ============= HISTORIQUE DES DERNIERS DROPS ============= -->
-    <div class="recent-drops-container">
-        <button type="button" class="recent-drops-toggle" id="recentDropsToggle" aria-expanded="false" aria-controls="recentDropsPanel">
-            <span>🕓 Derniers drops</span>
-            <span class="recent-drops-chevron">▾</span>
-        </button>
-        <div class="recent-drops-panel" id="recentDropsPanel">
-            <ul class="recent-drops-list">
+    {% set dropsVisibles = 18 %}
+    <section class="drops">
+        <h2 class="drops-titre">
+            <button type="button" class="drops-bascule" id="dropsBascule" aria-expanded="true" aria-controls="dropsContenu">
+                <i class="fa-solid fa-clock-rotate-left"></i> Derniers drops
+                <i class="fa-solid fa-chevron-up drops-chevron"></i>
+            </button>
+        </h2>
+        <div id="dropsContenu">
+        {% if recentDrops is not empty %}
+            <nav class="drops-filtres" aria-label="Filtrer les drops">
+                <button type="button" class="actif" data-filtre="tous">Tous</button>
+                {% if app.user %}<button type="button" data-filtre="moi">Mes drops</button>{% endif %}
+                <button type="button" data-filtre="anime">Animés</button>
+                <button type="button" data-filtre="film">Films</button>
+                <button type="button" data-filtre="jeu">Jeux vidéo</button>
+            </nav>
+            <p class="drops-vide" id="dropsAucun" hidden>Aucun drop récent pour ce filtre.</p>
+        {% endif %}
+        {% if recentDrops is empty %}
+            <p class="drops-vide">Aucun drop récent pour le moment.</p>
+        {% else %}
+            <ul class="drops-grille">
                 {% for drop in recentDrops %}
-                    <li class="recent-drop-item">
-                        {% if drop.imagePath %}
-                            <img src="{{ asset(drop.imagePath) }}" alt="{{ drop.nom }}">
-                        {% endif %}
-                        <div class="recent-drop-info">
-                            <span class="recent-drop-name">{{ drop.nom }}</span>
-                            <span class="recent-drop-meta">
-                                <span class="recent-drop-type recent-drop-type-{{ drop.typeCle }}">{{ drop.type }}</span>
-                                {{ drop.rarite }} · obtenue par <strong>{{ drop.pseudo }}</strong>
+                    <li class="drop drop-r{{ drop.rariteId }}" data-famille="{{ drop.typeCle }}"{% if app.user and drop.userId == app.user.id %} data-moi{% endif %}{% if loop.index > dropsVisibles %} hidden{% endif %}>
+                        <div class="drop-image">
+                            <img src="{{ drop.imagePath ? asset(drop.imagePath) : asset('images/placeholder.svg') }}" alt="{{ drop.nom }} ({{ drop.rarite }})" title="{{ drop.nom }}" loading="lazy" data-zoom>
+                            <span class="drop-famille">{{ drop.type }}</span>
+                        </div>
+                        <div class="drop-infos">
+                            <span class="drop-bas">
+                                {% if drop.userId %}
+                                    <a class="drop-joueur" href="{{ path('app_player_collection', {id: drop.userId}) }}">{{ drop.pseudo }}</a>
+                                {% else %}
+                                    <span class="drop-joueur">{{ drop.pseudo }}</span>
+                                {% endif %}
+                                <span class="drop-temps">{{ drop.relative }}</span>
                             </span>
                         </div>
-                        <span class="recent-drop-time">{{ drop.relative }}</span>
                     </li>
-                {% else %}
-                    <li class="recent-drop-empty">Aucun drop récent pour le moment.</li>
                 {% endfor %}
             </ul>
+            {% if recentDrops|length > dropsVisibles %}
+                <button type="button" class="drops-plus" id="dropsPlus">Afficher plus</button>
+            {% endif %}
+        {% endif %}
         </div>
-    </div>
+    </section>
 
 </main>
 
@@ -357,15 +470,56 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 document.addEventListener("DOMContentLoaded", () => {
-    const dropsToggle = document.getElementById("recentDropsToggle");
-    const dropsPanel = document.getElementById("recentDropsPanel");
+    // Afficher / cacher l'historique ; le choix est retenu par le navigateur.
+    const bascule = document.getElementById("dropsBascule");
+    const contenu = document.getElementById("dropsContenu");
+    if (bascule && contenu) {
+        const appliquer = (visible) => {
+            contenu.hidden = !visible;
+            bascule.setAttribute("aria-expanded", visible ? "true" : "false");
+        };
+        appliquer(localStorage.getItem("dropsCaches") !== "1");
+        bascule.addEventListener("click", () => {
+            const visible = contenu.hidden;
+            appliquer(visible);
+            localStorage.setItem("dropsCaches", visible ? "0" : "1");
+        });
+    }
 
-    if (!dropsToggle || !dropsPanel) return;
+    // Filtre (tous / mes drops / famille) et « Afficher plus » : les 18 premiers drops du
+    // filtre sont visibles, les suivants après un clic sur « Afficher plus ».
+    const VISIBLES = {{ dropsVisibles }};
+    const drops = [...document.querySelectorAll(".drops-grille .drop")];
+    const plus = document.getElementById("dropsPlus");
+    const aucun = document.getElementById("dropsAucun");
+    let filtre = "tous";
+    let toutAfficher = false;
 
-    dropsToggle.addEventListener("click", () => {
-        const expanded = dropsPanel.classList.toggle("expanded");
-        dropsToggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+    const correspond = (drop) => filtre === "tous"
+        || (filtre === "moi" ? drop.hasAttribute("data-moi") : drop.dataset.famille === filtre);
+
+    const afficher = () => {
+        const retenus = drops.filter(correspond);
+        drops.forEach(drop => { drop.hidden = true; });
+        retenus.forEach((drop, i) => { drop.hidden = !toutAfficher && i >= VISIBLES; });
+        if (plus) plus.hidden = toutAfficher || retenus.length <= VISIBLES;
+        if (aucun) aucun.hidden = retenus.length > 0;
+    };
+
+    document.querySelectorAll(".drops-filtres button").forEach(bouton => {
+        bouton.addEventListener("click", () => {
+            document.querySelectorAll(".drops-filtres button").forEach(b => b.classList.toggle("actif", b === bouton));
+            filtre = bouton.dataset.filtre;
+            afficher();
+        });
     });
+
+    if (plus) {
+        plus.addEventListener("click", () => {
+            toutAfficher = true;
+            afficher();
+        });
+    }
 });
 </script>
 {% endblock %}

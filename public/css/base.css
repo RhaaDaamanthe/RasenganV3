@@ -339,3 +339,72 @@ footer .footer-btn-rasengames:hover {
 .flash-error   { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
 .flash-warning { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
 .flash-info    { background: #e0ecff; color: #1e3a8a; border: 1px solid #c7d7fe; }
+
+/* ============= ZOOM SUR UNE CARTE (public/js/zoom_carte.js) ============= */
+img[data-zoom] {
+  cursor: zoom-in;
+}
+
+.zoom-carte {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  background: rgba(10, 10, 15, 0.82);
+  backdrop-filter: blur(6px);
+  cursor: zoom-out;
+  animation: zoom-carte-fond 0.18s ease;
+}
+
+.zoom-carte[hidden] {
+  display: none;
+}
+
+.zoom-carte img {
+  max-width: min(92vw, 560px);
+  max-height: 82vh;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  animation: zoom-carte-image 0.22s ease;
+}
+
+.zoom-carte-lien {
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: #ff8c00;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.zoom-carte-lien[hidden] {
+  display: none;
+}
+
+.zoom-carte-fermer {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  width: 42px;
+  height: 42px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+@keyframes zoom-carte-fond {
+  from { opacity: 0; }
+}
+
+@keyframes zoom-carte-image {
+  from { transform: scale(0.9); opacity: 0; }
+}

@@ -15,6 +15,9 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class HomeController extends AbstractController
 {
+    /** Drops affichés sur l'accueil (les 18 premiers, puis « Afficher plus »). */
+    private const DERNIERS_DROPS = 36;
+
     #[Route('/', name: 'app_home')]
     public function index(EntityManagerInterface $entityManager): Response
     {
@@ -55,10 +58,14 @@ final class HomeController extends AbstractController
     /**
      * @return array<int, array{pseudo: string, nom: string, imagePath: ?string, rarite: string, type: string, relative: string}>
      */
-    private function getRecentDrops(EntityManagerInterface $entityManager, int $limit = 8): array
+    private function getRecentDrops(EntityManagerInterface $entityManager, int $limit = self::DERNIERS_DROPS): array
     {
         $recentAnime = $entityManager->getRepository(UserCardAnime::class)
             ->createQueryBuilder('uca')
+            ->addSelect('c', 'r', 'u')
+            ->join('uca.cardAnime', 'c')
+            ->join('c.rarity', 'r')
+            ->join('uca.user', 'u')
             ->where('uca.obtainedAt IS NOT NULL')
             ->orderBy('uca.obtainedAt', 'DESC')
             ->setMaxResults($limit)
@@ -67,6 +74,10 @@ final class HomeController extends AbstractController
 
         $recentFilm = $entityManager->getRepository(UserCardFilm::class)
             ->createQueryBuilder('ucf')
+            ->addSelect('c', 'r', 'u')
+            ->join('ucf.cardFilm', 'c')
+            ->join('c.rarity', 'r')
+            ->join('ucf.user', 'u')
             ->where('ucf.obtainedAt IS NOT NULL')
             ->orderBy('ucf.obtainedAt', 'DESC')
             ->setMaxResults($limit)
@@ -75,6 +86,10 @@ final class HomeController extends AbstractController
 
         $recentJeu = $entityManager->getRepository(UserCardJeu::class)
             ->createQueryBuilder('ucj')
+            ->addSelect('c', 'r', 'u')
+            ->join('ucj.cardJeu', 'c')
+            ->join('c.rarity', 'r')
+            ->join('ucj.user', 'u')
             ->where('ucj.obtainedAt IS NOT NULL')
             ->orderBy('ucj.obtainedAt', 'DESC')
             ->setMaxResults($limit)
@@ -96,9 +111,11 @@ final class HomeController extends AbstractController
 
             return [
                 'pseudo' => $userCard->getUser()?->getPseudo() ?? '?',
+                'userId' => $userCard->getUser()?->getId(),
+                'rariteId' => $card->getRarity()?->getId(),
                 'nom' => $card->getNom(),
                 'imagePath' => $card->getImagePath(),
-                'rarite' => $card->getRarity()?->getLibelle() ?? '',
+                'rarite' => str_replace('Legendaires', 'Légendaires', $card->getRarity()?->getLibelle() ?? ''),
                 'type' => match (true) {
                     $userCard instanceof UserCardAnime => 'Anime',
                     $userCard instanceof UserCardFilm => 'Film',

@@ -35,7 +35,10 @@
                 {% endif %}
                 {% set groupe_precedent = groupe %}
                 {% if card.anime is not null %}
-                    <div class="card{% if card.rarity.mythique %} mythic-card{% endif %}" data-anime="{{ card.anime.nom }}" data-rarete="{{ card.rarity.libelle }}" {% if card.rarity.mythique %}data-mythic-id="{{ card.id }}"{% endif %}>
+                    <div class="card{% if card.rarity.mythique %} mythic-card{% endif %}{% if card.id in ownedIds %} possedee{% endif %}" data-anime="{{ card.anime.nom }}" data-rarete="{{ card.rarity.libelle }}" {% if card.rarity.mythique %}data-mythic-id="{{ card.id }}"{% endif %}>
+                        {% if card.id in ownedIds %}
+                            <span class="badge-possedee" title="Tu possèdes cette carte"><i class="fa-solid fa-check"></i></span>
+                        {% endif %}
                         {% if app.user and card.id not in ownedIds %}
                             <button type="button"
                                     class="wishlist-btn{% if card.id in wishlistedIds %} active{% endif %}"
@@ -54,10 +57,11 @@
                                 <img 
                                     src="{{ asset(card.imagePath) }}" 
                                     alt="{{ card.nom }}"
+                                    {% if not card.rarity.mythique %}data-zoom{% endif %}
                                 >
                             </picture>
                         {% else %}
-                            <img src="{{ asset('images/placeholder.svg') }}" alt="{{ card.nom }}">
+                            <img src="{{ asset('images/placeholder.svg') }}" alt="{{ card.nom }}"{% if not card.rarity.mythique %} data-zoom{% endif %}>
                         {% endif %}
                         
                         <div class="card-content">

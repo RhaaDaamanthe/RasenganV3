@@ -368,6 +368,9 @@ carte montée (`app_card_<type>_new`) reste disponible. L'accueil admin a une se
   qui le remplace par un champ de recherche (le `<select>` masqué reste la valeur envoyée
   et reçoit un `change`). Ne pas écraser `attr` dans `form_widget()` sous peine de perdre
   l'attribut.
+- Zoom sur une carte : ajouter l'attribut `data-zoom` à son `<img>` ; `public/js/zoom_carte.js`
+  (chargé par `base.html.twig`) l'affiche en grand au clic. Pas sur les mythiques du catalogue,
+  dont le clic ouvre la fenêtre de recette.
 - Messages flash : `base.html.twig` les affiche tous via `templates/_flashes.html.twig`
   (notifs en haut à droite ; types `success`, `error`, `warning`, les autres en `info`). Ne
   pas relire `app.flashes` dans un template de page.
