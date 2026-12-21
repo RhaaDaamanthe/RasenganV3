@@ -34,6 +34,10 @@ Boucle de jeu :
 | PHP 8.4.15 (WAMP) | `C:/wamp64/bin/php/php8.4.15/php.exe` |
 | Composer 2.10 | `C:/Users/Loris/bin/composer.phar` (à lancer avec le PHP ci-dessus) |
 
+La prod et la CI tournent en **PHP 8.3** : `composer.json` fixe `config.platform.php` à `8.3.0`
+pour que `composer update` ne verrouille jamais un paquet qui exige 8.4 (sinon le déploiement
+échoue dès `composer install`). Ne pas retirer ce réglage.
+
 D'autres versions de PHP sont installées sous `C:/wamp64/bin/php/` (8.0 → 8.5) ;
 le projet exige `>= 8.2`.
 

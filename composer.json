@@ -38,6 +38,9 @@
             "symfony/runtime": true
         },
         "bump-after-update": true,
+        "platform": {
+            "php": "8.3.0"
+        },
         "sort-packages": true
     },
     "autoload": {
