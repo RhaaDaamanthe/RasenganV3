@@ -82,6 +82,11 @@ class Rarities
         return $this->id === self::MYTHIQUE;
     }
 
+    public function isEvent(): bool
+    {
+        return $this->id === self::EVENT;
+    }
+
     /**
      * Légendaire, Mythique ou Event : les cartes dont on affiche le propriétaire dans le catalogue.
      */

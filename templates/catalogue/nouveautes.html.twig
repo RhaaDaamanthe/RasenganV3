@@ -8,43 +8,80 @@
     <link rel="stylesheet" href="{{ asset('css/nouveautes.css') }}" />
 {% endblock %}
 
+{% macro navigation(page, plusAncien, plusRecent) %}
+    {% if plusAncien %}
+        <a href="{{ path('app_catalogue_nouveautes', {page: page + 1}) }}" class="nouv-nav-btn">
+            <i class="fa-solid fa-chevron-left"></i><span>Plus ancien<small>{{ plusAncien }}</small></span>
+        </a>
+    {% else %}
+        <span class="nouv-nav-btn is-off"><i class="fa-solid fa-chevron-left"></i><span>Plus ancien</span></span>
+    {% endif %}
+    {% if plusRecent %}
+        <a href="{{ path('app_catalogue_nouveautes', {page: page - 1}) }}" class="nouv-nav-btn is-next">
+            <span>Plus récent<small>{{ plusRecent }}</small></span><i class="fa-solid fa-chevron-right"></i>
+        </a>
+    {% else %}
+        <span class="nouv-nav-btn is-next is-off"><span>Plus récent</span><i class="fa-solid fa-chevron-right"></i></span>
+    {% endif %}
+{% endmacro %}
+
 {% block body %}
-    <main class="nouveautes">
-        <h1 class="nouveautes-title">Dernières cartes ajoutées</h1>
-        <a href="{{ path('app_catalogue') }}" class="nouveautes-retour">← Retour au catalogue</a>
+    <main>
+        <div class="nouv">
+        <div class="nouv-entete">
+            <a href="{{ path('app_catalogue') }}" class="nouv-retour"><i class="fa-solid fa-arrow-left"></i> Catalogue</a>
+            <h1>Nouveautés</h1>
+        </div>
 
-        {% for jour in jours %}
-            <section class="nouveautes-jour">
-                <p class="cards-count">
-                    <span class="cards-count-badge">
-                        Ajoutée{{ jour.cartes|length > 1 ? 's' : '' }} le {{ jour.date|date('d/m/Y') }}
-                        — {{ jour.cartes|length }} carte{{ jour.cartes|length > 1 ? 's' : '' }}
-                    </span>
-                </p>
+        {% if jour %}
+            <section class="nouv-jour">
+                {{ _self.navigation(page, plusAncien, plusRecent) }}
 
-                <div class="catalogue2 nouveautes-grille">
-                    {% for entree in jour.cartes %}
-                        {% set card = entree.carte %}
-                        <div class="card{% if card.rarity.mythique %} mythic-card{% endif %}" data-rarete="{{ card.rarity.libelle }}">
-                            <img src="{{ card.imagePath ? asset(card.imagePath) : asset('images/placeholder.svg') }}" alt="{{ card.nom }}" loading="lazy">
-                            <div class="card-content">
-                                <h2 class="card-title nouveautes-nom">{{ card.nom }}</h2>
-                                <p>
-                                    {% if entree.oeuvre %}
-                                        <a href="{{ path('app_catalogue_' ~ entree.type.value ~ '_cards', {id: entree.oeuvre.id}) }}">{{ entree.oeuvre.nom }}</a>
-                                    {% endif %}
-                                </p>
-                                <p class="nouveautes-meta">{{ card.rarity.libelle }} · {{ entree.type.discordLabel }}</p>
-                            </div>
-                        </div>
-                    {% endfor %}
+                <div class="nouv-jour-infos">
+                    <h2>{{ jour }}</h2>
+                    <p>{{ nbCartes }} carte{{ nbCartes > 1 ? 's' : '' }} ajoutée{{ nbCartes > 1 ? 's' : '' }}</p>
+                    <ul class="nouv-raretes">
+                        {% for r in parRarete %}
+                            <li class="nouv-r{{ r.id }}">{{ r.nombre }} {{ r.libelle }}</li>
+                        {% endfor %}
+                    </ul>
                 </div>
             </section>
+
+            {% set familles = {
+                anime: {libelle: 'Animés', icone: 'fa-solid fa-tv'},
+                film: {libelle: 'Films & séries', icone: 'fa-solid fa-film'},
+                jeu: {libelle: 'Jeux vidéo', icone: 'fa-solid fa-gamepad'},
+            } %}
+            {% for famille, liste in parFamille %}
+                <section class="nouv-famille">
+                    <h3><i class="{{ familles[famille].icone }}"></i> {{ familles[famille].libelle }} <span>{{ liste|length }}</span></h3>
+                    <div class="nouv-grille">
+                        {% for entree in liste %}
+                            {% set card = entree.carte %}
+                            {% set image %}<img src="{{ card.imagePath ? asset(card.imagePath) : asset('images/placeholder.svg') }}" alt="{{ card.nom }}" title="{{ card.nom }}" loading="lazy" data-zoom>{% endset %}
+                            {% if entree.oeuvre %}
+                                <a class="nouv-carte nouv-r{{ card.rarity.id }}" href="{{ path('app_catalogue_' ~ entree.type.value ~ '_cards', {id: entree.oeuvre.id}) }}">{{ image }}</a>
+                            {% else %}
+                                <div class="nouv-carte nouv-r{{ card.rarity.id }}">{{ image }}</div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endfor %}
+
+            {% if nbPages > 1 %}
+                <nav class="nouv-jour nouv-jour-bas">
+                    {{ _self.navigation(page, plusAncien, plusRecent) }}
+                </nav>
+            {% endif %}
         {% else %}
-            <div class="no-results">
+            <div class="nouv-vide">
+                <i class="fa-regular fa-calendar"></i>
                 <p>Aucune nouvelle carte pour l'instant.</p>
-                <p>Les prochaines cartes ajoutées apparaîtront ici.</p>
+                <small>Les prochaines cartes ajoutées apparaîtront ici, jour par jour.</small>
             </div>
-        {% endfor %}
+        {% endif %}
+        </div>
     </main>
 {% endblock %}

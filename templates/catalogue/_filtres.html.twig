@@ -1,0 +1,33 @@
+{#
+    Barre du haut des listes de cartes du catalogue (animés, films, jeux vidéo) : titre,
+    recherche, pastilles de rareté, nombre de résultats.
+    Variables : titre, placeholder, search, selectedRarity, rarities, totalCards.
+#}
+<div class="cat-barre">
+    <div class="cat-entete">
+        <a href="{{ path('app_catalogue') }}" class="cat-retour"><i class="fa-solid fa-arrow-left"></i> Catalogue</a>
+        <h1 class="cat-titre">{{ titre }}</h1>
+    </div>
+
+    <form method="get" class="cat-recherche" role="search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="search" name="search" value="{{ search }}" placeholder="{{ placeholder }}" aria-label="Rechercher">
+        {% if selectedRarity %}<input type="hidden" name="rarity" value="{{ selectedRarity }}">{% endif %}
+        <button type="submit">Rechercher</button>
+    </form>
+
+    <nav class="cat-raretes" aria-label="Filtrer par rareté">
+        <a href="?{{ {search: search}|filter(v => v)|url_encode }}" class="{{ not selectedRarity ? 'actif' }}">Toutes</a>
+        {% for rarity in rarities %}
+            <a href="?{{ {search: search, rarity: rarity.libelle}|filter(v => v)|url_encode }}"
+               class="cat-r{{ rarity.id }}{{ selectedRarity == rarity.libelle ? ' actif' }}">{{ rarity.libelle|replace({'Legendaires': 'Légendaires'}) }}</a>
+        {% endfor %}
+    </nav>
+
+    <p class="cat-resume">
+        <strong>{{ totalCards }}</strong> carte{{ totalCards > 1 ? 's' : '' }}
+        {% if search or selectedRarity %}
+            <a href="{{ path(app.request.attributes.get('_route'), app.request.attributes.get('_route_params')) }}" class="cat-reinit"><i class="fa-solid fa-xmark"></i> Réinitialiser</a>
+        {% endif %}
+    </p>
+</div>

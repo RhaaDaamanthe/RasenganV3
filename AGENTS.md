@@ -113,7 +113,7 @@ Tests existants :
   image jointe quand elle existe ;
 - `tests/CardTypeTest.php` — cohérence de l'enum `CardType` avec les entités (les noms de
   propriétés qu'il fournit doivent exister, puisqu'ils servent à construire du DQL) ;
-- `tests/WheelOddsTest.php` — tables de poids, plancher de rareté, seuils du tirage ;
+- `tests/WheelOddsTest.php` — tables de poids, plancher de rareté, rareté garantie, seuils du tirage ;
 - `tests/RaritiesTest.php` — points par rareté, `isMythique()`, `isAuMoinsLegendaire()` ;
 - `tests/TradeServiceTest.php` — règles de `TradeService` (validation d'une offre,
   droits sur accepter / refuser / annuler, expiration, offre traitée en concurrence) avec un
@@ -122,6 +122,7 @@ Tests existants :
   raretés disponibles, dossiers par famille, assemblage réel avec le cadre de `public/` (GD) ;
 - `tests/ImagePlaceholderControllerTest.php` — carte de remplacement servie en dev pour
   une image absente, nom échappé, route inexistante en prod ;
+- `tests/PlaceholderPackagesTest.php` — en dev, `asset()` d'une image de carte absente renvoie la carte de remplacement en data URI ;
 - `tests/SurnomsTest.php` — nettoyage des surnoms d'une œuvre, recherche par nom ou surnom
   (`RechercheTitre`).
 
@@ -144,10 +145,11 @@ Tests existants :
 
 ```
 src/
-  Controller/   23 contrôleurs, routes en attributs #[Route]
-  Entity/       18 entités Doctrine + 2 traits (CompositionTrait, SurnomsTrait)
+  Controller/   22 contrôleurs, routes en attributs #[Route]
+  Entity/       18 entités Doctrine + 4 traits (CompositionTrait, SurnomsTrait, DateAjoutTrait, EvenementTrait)
   Repository/   repositories Doctrine (DQL / QueryBuilder) + UserCardTrait, CarteComposeeTrait
   Service/      logique métier réutilisable (voir plus bas)
+  Twig/         extensions Twig (EvenementsExtension)
   Enum/         CardType (animé / film / jeu vidéo, voir plus bas)
   Exception/    exceptions métier (stock épuisé, carte déjà possédée, déblocage impossible)
   Form/         Symfony Forms (Anime, Film, Jeu, CardAnime, CardFilm, CardJeu, CardEditeur,
@@ -177,11 +179,10 @@ utiliser pour lister les cartes d'un joueur dans les trois familles.
 | Mon compte, paramètres, vitrine | `/mon-compte`, `/mon-compte/parametres`, `/mon-compte/parametres/vitrine` | `UserController` |
 | Joueurs et leurs collections | `/joueurs`, `/collection/{id}` | `CollectionController` |
 | Catalogue, wishlist, mythiques | `/catalogue/<type>/...` | `CatalogueController`, `WishlistController`, `MythicController` |
-| Nouveautés (dernières cartes ajoutées, par jour) | `/catalogue/nouveautes` | `CatalogueController` |
+| Nouveautés (cartes ajoutées, un jour par page) | `/catalogue/nouveautes` | `CatalogueController` |
 | Échanges | `/echanges/...` | `TradeController` |
 | Accueil admin | `/admin` | `AdminController` |
 | Roue | `/admin/wheel/...` | `WheelController` |
-| Nouveautés admin (dater une plage de cartes, de la carte X à la carte Y) | `/admin/nouveautes/{type}` | `AdminNouveautesController` |
 | Attribution manuelle, retrait de cartes | `/admin/assign-cards/...` | `CardAssignmentController` |
 | Œuvres | `/admin/anime`, `/admin/film`, `/admin/jeu` | `AnimeController`, `FilmController`, `JeuController` |
 | Cartes (import d'une carte montée) | `/card/<type>/...` | `CardController` |
@@ -227,6 +228,7 @@ carte. Pour du code commun aux trois familles, passer par cet enum plutôt que d
   transaction. Vide d'abord les offres d'échange (détache les contre-offres) et les
   possessions, qui n'ont pas de `ON DELETE CASCADE` ; les cartes possédées retournent dans
   le stock. Toujours passer par lui pour supprimer un joueur.
+- **Evenements** — noms d'événement utilisés (`noms(CardType)` dans l'ordre chronologique, `tous()`), exposés à Twig par `App\Twig\EvenementsExtension`.
 - **RechercheTitre** — recherche d'une œuvre par nom ou surnom (voir « Modèle de domaine »).
 - **DiscordNotifier** — webhooks Discord (drops et échanges). Regroupe les drops
   successifs d'un même joueur en **batch** (`BATCH_TTL` 1800 s, stocké en cache), édite le
@@ -244,7 +246,7 @@ carte. Pour du code commun aux trois familles, passer par cet enum plutôt que d
   assemblage GD (`composer()`), écriture du fichier et mise à jour d'`imagePath`
   (`generer()`).
 - **WheelOdds** — tables de poids de la roue (`RARITY_WEIGHTS`, `RARITY_WEIGHTS_333`),
-  plancher de rareté (`weightsForMinimumRarity`) et tirage (`pick` / `roll`). Sans
+  plancher de rareté (`weightsForMinimumRarity`), rareté garantie (`weightsForFixedRarity`) et tirage (`pick` / `roll`). Sans
   dépendance, testé unitairement.
 
 ### Modèle de domaine
@@ -264,14 +266,14 @@ carte. Pour du code commun aux trois familles, passer par cet enum plutôt que d
 - **CardAnime / CardFilm / CardJeu** — la carte : `nom`, `description`, `imagePath`,
   `quantity` (tirage total), `rarity`, plus ses `requirements` si elle est mythique, et
   `numero` / `composition` (`CompositionTrait`) si elle vient de l'éditeur. `createdAt` (`DateAjoutTrait`) : date d'ajout, posée par le constructeur, null pour
-  les cartes antérieures à son ajout (datables par lot depuis `/admin/nouveautes`) ; alimente la page « Nouveautés ». Les trois
+  les cartes antérieures à son ajout ; alimente la page « Nouveautés ». `evenement` (`EvenementTrait`, texte libre, ex. « Noël 2024 ») : événement d'une carte Event, saisi dans les formulaires de carte et l'éditeur (suggestions via la fonction Twig `evenements_existants()` et `templates/_evenements_datalist.html.twig`) ; le catalogue regroupe les cartes Event par événement (titre de section). Les trois
   familles sont **strictement parallèles** : toute évolution sur l'une doit être répercutée
   sur les autres (entité, repository, contrôleur, formulaire, template, et `CardType`).
 - **Rarities** — `libelle` (Communes, Rares, Épiques, Legendaires, Mythiques, Event) et
   `quantiteParDefaut`. Les ids sont figés et exposés en constantes : `Rarities::COMMUNE` (1),
   `RARE` (2), `EPIQUE` (3), `LEGENDAIRE` (4), `MYTHIQUE` (5), `EVENT` (6) — les utiliser
   plutôt que des nombres. `getPoints()` (points de collection, selon le libellé),
-  `isMythique()` et `isAuMoinsLegendaire()` servent aussi dans les templates.
+  `isMythique()`, `isEvent()` et `isAuMoinsLegendaire()` servent aussi dans les templates.
 - **UserCardAnime / UserCardFilm / UserCardJeu** — possession : `user`, `card`,
   `quantity`, `obtainedAt`. `quantity > 1` = doublon échangeable. Une seule ligne par
   joueur et par carte (index unique `uniq_user_card_*`) : toujours incrémenter `quantity`
@@ -366,6 +368,9 @@ carte montée (`app_card_<type>_new`) reste disponible. L'accueil admin a une se
   qui le remplace par un champ de recherche (le `<select>` masqué reste la valeur envoyée
   et reçoit un `change`). Ne pas écraser `attr` dans `form_widget()` sous peine de perdre
   l'attribut.
+- Zoom sur une carte : ajouter l'attribut `data-zoom` à son `<img>` ; `public/js/zoom_carte.js`
+  (chargé par `base.html.twig`) l'affiche en grand au clic. Pas sur les mythiques du catalogue,
+  dont le clic ouvre la fenêtre de recette.
 - Messages flash : `base.html.twig` les affiche tous via `templates/_flashes.html.twig`
   (notifs en haut à droite ; types `success`, `error`, `warning`, les autres en `info`). Ne
   pas relire `app.flashes` dans un template de page.
@@ -379,13 +384,20 @@ carte montée (`app_card_<type>_new`) reste disponible. L'accueil admin a une se
 - Ces images de contenu (`public/images/Cartes/`, `public/images/sources_*/`) ne sont
   **pas versionnées** (`.gitignore`) : un poste local n'en a qu'une partie. En dev,
   `ImagePlaceholderController` (route `env: 'dev'`) répond aux images absentes par une
-  carte SVG de remplacement (nom + couleur de rareté). Les visuels de l'interface,
+  carte SVG de remplacement (nom + couleur de rareté). Les pages, elles, ne font même pas la
+  requête : en dev, `App\Asset\PlaceholderPackages` décore `assets.packages` et `asset()`
+  renvoie directement cette carte en data URI (`CartePlaceholder`) — sinon des dizaines
+  d'images absentes d'un coup faisaient tomber le php-cgi du serveur Symfony CLI. Les visuels de l'interface,
   `badges/` et `cadres/` restent versionnés. Ne pas committer d'images de test.
 - Ce fichier est la **seule source** des instructions : `CLAUDE.md` se contente de
   l'importer (`@AGENTS.md`). Ne rien écrire dans `CLAUDE.md`. Le mettre à jour quand une
   évolution change ce qu'il décrit (nouveau service, entité, route, commande, test).
 - Ne pas committer `.env` (il contient l'`APP_SECRET`, les identifiants de base et les
   webhooks Discord réels) et ne pas relayer son contenu.
+- Déploiement : un push sur `main` déclenche `.github/workflows/deploy.yml` (IONOS, rsync
+  SSH : PHPUnit d'abord, un test en échec bloque tout ; `vendor/` construit en CI, contenu de `public/` mis à plat à la racine, sans
+  toucher `.env*` ni les uploads, puis migrations + `cache:clear`). Secrets GitHub
+  `SSH_HOST`, `SSH_USER`, `SSH_KEY`, `DEPLOY_PATH` ; variables `PHP_BIN`, `PHP_VERSION`.
 - Git : branche de travail `develop`, PR vers `main`. Messages de commit au format
   `type : description` (`feat`, `fix`, `chore`...).
 

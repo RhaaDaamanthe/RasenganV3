@@ -71,6 +71,13 @@ class CardEditeurType extends AbstractType
                     ->orderBy('r.id', 'ASC'),
                 'attr' => ['data-editeur' => 'rarete'],
             ])
+            ->add('evenement', TextType::class, [
+                'label' => 'Événement (cartes Event)',
+                'required' => false,
+                'help' => 'Ex : Noël 2024. Même nom exact pour toutes les cartes du même événement.',
+                // Suggestions : templates/_evenements_datalist.html.twig.
+                'attr' => ['list' => 'evenements-existants', 'maxlength' => 100, 'autocomplete' => 'off', 'placeholder' => 'Aucun'],
+            ])
             ->add('numero', IntegerType::class, [
                 'label' => 'Numéro',
                 'required' => false,

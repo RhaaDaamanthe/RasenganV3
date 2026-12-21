@@ -75,6 +75,15 @@ class WheelOddsTest extends TestCase
         );
     }
 
+    public function testFixedRarityAlwaysPicksIt(): void
+    {
+        $weights = $this->odds->weightsForFixedRarity(Rarities::COMMUNE);
+
+        self::assertSame([Rarities::COMMUNE => 100], $weights);
+        self::assertSame(Rarities::COMMUNE, $this->odds->pick($weights, 1));
+        self::assertSame(Rarities::COMMUNE, $this->odds->pick($weights, 100));
+    }
+
     public function testMinimumWithoutLegendaryNormalisesTo100(): void
     {
         $weights = $this->odds->weightsForMinimumRarity([1 => 40, 2 => 35, 3 => 25], 2);

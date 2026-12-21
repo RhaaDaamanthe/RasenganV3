@@ -97,7 +97,15 @@ class WheelController extends AbstractController
             return $this->json(['success' => false, 'message' => sprintf('Nombre de tirages invalide (1 à %d).', self::MAX_TIRAGES)], 400);
         }
 
-        $weights = $this->wheelOdds->weightsForMinimumRarity($baseWeights, $minRarityId);
+        $fixedRarityId = $request->request->get('fixedRarityId');
+        $fixedRarityId = ($fixedRarityId !== null && $fixedRarityId !== '') ? (int) $fixedRarityId : null;
+        if ($fixedRarityId !== null && !array_key_exists($fixedRarityId, $baseWeights)) {
+            return $this->json(['success' => false, 'message' => 'Rareté garantie invalide.'], 400);
+        }
+
+        $weights = $fixedRarityId !== null
+            ? $this->wheelOdds->weightsForFixedRarity($fixedRarityId)
+            : $this->wheelOdds->weightsForMinimumRarity($baseWeights, $minRarityId);
         $repository = $this->entityManager->getRepository(Rarities::class);
 
         $results = [];

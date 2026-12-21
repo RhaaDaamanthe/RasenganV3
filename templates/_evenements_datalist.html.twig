@@ -1,0 +1,6 @@
+{# Suggestions du champ « Événement » des formulaires de carte (attribut list="evenements-existants"). #}
+<datalist id="evenements-existants">
+    {% for nom in evenements_existants() %}
+        <option value="{{ nom }}"></option>
+    {% endfor %}
+</datalist>

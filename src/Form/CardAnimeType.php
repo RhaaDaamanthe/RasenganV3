@@ -71,6 +71,13 @@ class CardAnimeType extends AbstractType
                     'class' => 'form-control'
                 ]
             ])
+            ->add('evenement', TextType::class, [
+                'label' => 'Événement (cartes Event)',
+                'required' => false,
+                'help' => 'Ex : Noël 2024. Même nom exact pour toutes les cartes du même événement.',
+                // Suggestions : templates/_evenements_datalist.html.twig.
+                'attr' => ['list' => 'evenements-existants', 'maxlength' => 100, 'autocomplete' => 'off', 'placeholder' => 'Aucun', 'class' => 'form-control'],
+            ])
             ->add('anime', EntityType::class, [
                 'class' => Anime::class,
                 'choice_label' => 'nom',

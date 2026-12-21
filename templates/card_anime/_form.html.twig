@@ -33,6 +33,13 @@
         </div>
     </div>
     <div class="form-group">
+        {{ form_label(form.evenement) }}
+        {{ form_widget(form.evenement) }}
+        {{ form_help(form.evenement) }}
+        {{ form_errors(form.evenement) }}
+        {% include '_evenements_datalist.html.twig' %}
+    </div>
+    <div class="form-group">
         {{ form_label(form.description) }}
         {{ form_widget(form.description, {'attr': {'rows': 3}}) }}
         {{ form_errors(form.description) }}

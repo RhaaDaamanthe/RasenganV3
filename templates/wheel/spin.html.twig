@@ -56,12 +56,19 @@
                         </select>
                     </div>
                     <div class="wheel-option-field" id="min-rarity-field">
-                        <label for="min-rarity-select">Rareté minimum (optionnel)</label>
+                        <label for="min-rarity-select">Rareté (optionnel)</label>
                         <select id="min-rarity-select">
-                            <option value="">Aucun minimum (taux classiques)</option>
-                            <option value="2">Minimum Rare</option>
-                            <option value="3">Minimum Épique</option>
-                            <option value="4">Minimum Légendaire</option>
+                            <option value="">Taux classiques</option>
+                            <optgroup label="Rareté minimum">
+                                <option value="min:2">Minimum Rare</option>
+                                <option value="min:3">Minimum Épique</option>
+                            </optgroup>
+                            <optgroup label="Rareté garantie">
+                                <option value="fixe:1">Commune garantie</option>
+                                <option value="fixe:2">Rare garantie</option>
+                                <option value="fixe:3">Épique garantie</option>
+                                <option value="fixe:4">Légendaire garantie</option>
+                            </optgroup>
                         </select>
                     </div>
                 </div>
