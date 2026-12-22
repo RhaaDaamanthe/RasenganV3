@@ -1,0 +1,87 @@
+{#
+    Choix du joueur, commun à la roue et à l'attribution manuelle.
+    Variables : type, users, stats (StatsAdmin::joueurs), mode ('roue' ou 'attribution').
+#}
+{% extends 'admin/_page_famille.html.twig' %}
+
+{% set roue = mode == 'roue' %}
+{% set action = roue ? 'Lancer la roue' : 'Attribuer des cartes' %}
+
+{% block title %}{{ action }} — {{ famille_admin(type).nom }}{% endblock %}
+{% block ariane %}<span>›</span><b>{{ action }}</b>{% endblock %}
+{% block titre %}{{ action }}{% endblock %}
+{% block familles_route %}{{ roue ? 'app_wheel_%s_users' : 'app_assign_%s_users' }}{% endblock %}
+
+{% block contenu %}
+    {% set f = famille_admin(type) %}
+    <div class="ap-panneau ap-ligne">
+        <label class="ap-recherche ap-champ">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="search" id="joueur-recherche" placeholder="Rechercher un joueur…" autocomplete="off">
+        </label>
+        <span class="ap-espace"></span>
+        <span class="ap-texte-doux">Trier par</span>
+        <div class="ap-segment" id="joueur-tri">
+            <button type="button" data-tri="pseudo" class="actif">Pseudo</button>
+            <button type="button" data-tri="drop">Dernier drop</button>
+            <button type="button" data-tri="cartes">Nb de cartes</button>
+        </div>
+    </div>
+
+    <div class="ap-grille ap-grille-joueurs" id="joueurs">
+        {% for user in users %}
+            {% set s = stats[user.id] ?? {cartes: 0, dernierDrop: null, wishlist: 0, pourcentage: 0} %}
+            <article class="ap-joueur"
+                     data-pseudo="{{ user.pseudo|lower }}"
+                     data-drop="{{ s.dernierDrop ? s.dernierDrop|date('U') : 0 }}"
+                     data-cartes="{{ s.cartes }}">
+                <div class="ap-joueur-haut">
+                    <span class="ap-avatar">{{ user.pseudo|first|upper }}</span>
+                    <div>
+                        <b>{{ user.pseudo }}</b>
+                        <small>{{ s.cartes }} carte{{ s.cartes > 1 ? 's' }} {{ f.oeuvre }} · dernier drop {% include 'admin/_depuis.html.twig' with {date: s.dernierDrop} only %}</small>
+                    </div>
+                </div>
+                <div class="ap-pastilles">
+                    <span class="ap-tag ap-tag-rose">{{ s.wishlist }} en wishlist</span>
+                    <span class="ap-tag ap-tag-gris">{{ s.pourcentage }} % du catalogue</span>
+                </div>
+                <a class="ap-btn ap-btn-plein"
+                   href="{{ path((roue ? 'app_wheel_%s_user' : 'app_assign_%s_to_user')|replace({'%s': type}), {id: user.id}) }}">
+                    <i class="fa-solid {{ roue ? 'fa-dharmachakra' : 'fa-user-plus' }}"></i>{{ action }}
+                </a>
+            </article>
+        {% else %}
+            <p class="ap-vide">Aucun joueur.</p>
+        {% endfor %}
+    </div>
+    <p class="ap-vide" id="joueurs-aucun" hidden>Aucun joueur ne correspond.</p>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        (() => {
+            const grille = document.getElementById('joueurs');
+            const cartes = [...grille.querySelectorAll('.ap-joueur')];
+            const aucun = document.getElementById('joueurs-aucun');
+            const recherche = document.getElementById('joueur-recherche');
+
+            recherche.addEventListener('input', () => {
+                const q = recherche.value.trim().toLowerCase();
+                let visibles = 0;
+                cartes.forEach(c => { const ok = c.dataset.pseudo.includes(q); c.hidden = !ok; visibles += ok; });
+                aucun.hidden = visibles > 0;
+            });
+
+            document.querySelectorAll('#joueur-tri button').forEach(bouton => bouton.addEventListener('click', () => {
+                document.querySelectorAll('#joueur-tri button').forEach(b => b.classList.toggle('actif', b === bouton));
+                const tri = bouton.dataset.tri;
+                cartes.sort((a, b) => tri === 'pseudo'
+                    ? a.dataset.pseudo.localeCompare(b.dataset.pseudo)
+                    : b.dataset[tri] - a.dataset[tri]);
+                cartes.forEach(c => grille.appendChild(c));
+            }));
+        })();
+    </script>
+{% endblock %}

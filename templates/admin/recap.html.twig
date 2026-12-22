@@ -1,11 +1,19 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/_page_famille.html.twig' %}
 
 {% block title %}Récap {{ annee }}{% endblock %}
-
-{% block stylesheets %}
-    {{ parent() }}
-    <link rel="stylesheet" href="{{ asset('css/styles.css') }}" />
-    <link rel="stylesheet" href="{{ asset('css/admin.css') }}" />
+{% block ariane %}<span>›</span><b>Récap annuel</b>{% endblock %}
+{% block titre %}Récap {{ annee }}{% endblock %}
+{% block infos %}{{ joueur ? joueur.pseudo : 'Tous les joueurs' }}{% endblock %}
+{% block actions %}
+    <form class="rcp-choix" method="get">
+        <select name="annee" onchange="this.form.submit()">
+            {% for a in annees %}<option value="{{ a }}" {{ a == annee ? 'selected' }}>{{ a }}</option>{% endfor %}
+        </select>
+        <select name="joueur" onchange="this.form.submit()">
+            <option value="">Tous les joueurs</option>
+            {% for j in joueurs %}<option value="{{ j.id }}" {{ joueur and j.id == joueur.id ? 'selected' }}>{{ j.pseudo }}</option>{% endfor %}
+        </select>
+    </form>
 {% endblock %}
 
 {% set familles = {anime: 'Animés', film: 'Films', jeu: 'Jeux vidéo'} %}
@@ -44,22 +52,9 @@
     </ul>
 {% endmacro %}
 
-{% block body %}
-<main class="adm-accueil rcp">
-    <h1 class="adm-titre">Récap {{ annee }}</h1>
-
-    <form class="rcp-choix" method="get">
-        <select name="annee" onchange="this.form.submit()">
-            {% for a in annees %}<option value="{{ a }}" {{ a == annee ? 'selected' }}>{{ a }}</option>{% endfor %}
-        </select>
-        <select name="joueur" onchange="this.form.submit()">
-            <option value="">Tous les joueurs</option>
-            {% for j in joueurs %}<option value="{{ j.id }}" {{ joueur and j.id == joueur.id ? 'selected' }}>{{ j.pseudo }}</option>{% endfor %}
-        </select>
-    </form>
-
+{% block contenu %}
     {% if perso %}
-        <section class="adm-zone rcp-bloc">
+        <section class="ap-panneau rcp-bloc">
             <h2>{{ joueur.pseudo }}</h2>
             {{ _self.chiffres(perso, familles, raretes, mois) }}
 
@@ -105,7 +100,7 @@
         </section>
     {% endif %}
 
-    <section class="adm-zone rcp-bloc">
+    <section class="ap-panneau rcp-bloc">
         <h2>Tout le site</h2>
         {{ _self.chiffres(global, familles, raretes, mois) }}
         <ul class="rcp-faits">
@@ -114,5 +109,4 @@
                 ({% for cle, nom in familles %}{{ global.nouvellesCartes[cle] }} {{ nom|lower }}{{ not loop.last ? ', ' }}{% endfor %})</li>
         </ul>
     </section>
-</main>
 {% endblock %}

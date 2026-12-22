@@ -157,7 +157,7 @@ src/
   Entity/       20 entités Doctrine + 4 traits (CompositionTrait, SurnomsTrait, DateAjoutTrait, EvenementTrait)
   Repository/   repositories Doctrine (DQL / QueryBuilder) + UserCardTrait, CarteComposeeTrait
   Service/      logique métier réutilisable (voir plus bas)
-  Twig/         extensions Twig (EvenementsExtension)
+  Twig/         extensions Twig (EvenementsExtension, AdminExtension)
   EventListener/ écouteurs Doctrine (JournalBadgesListener)
   Enum/         CardType (animé / film / jeu vidéo, voir plus bas), SourceObtention
   Exception/    exceptions métier (stock épuisé, carte déjà possédée, déblocage impossible)
@@ -257,6 +257,11 @@ carte. Pour du code commun aux trois familles, passer par cet enum plutôt que d
   les trois familles (voir « Éditeur de cartes »). Cadrage (`Cadrage`, `borner()`),
   assemblage GD (`composer()`), écriture du fichier et mise à jour d'`imagePath`
   (`generer()`).
+- **StatsAdmin** — chiffres des pages d'administration d'une famille, en requêtes groupées :
+  `joueurs(type)` (cartes possédées, dernier drop, wishlist, % du catalogue, par joueur),
+  `distribuees(type)` (exemplaires distribués par carte), `repartitionParOeuvre(type, ids)`
+  (cartes par rareté et par œuvre), `oeuvre(type, oeuvre)` (distribués / tirage, joueurs,
+  wishlist).
 - **RecapAnnuel** — chiffres du récap à partir des journaux : `global(année)`,
   `pourJoueur(user, année)`, `annees()`. `resumer()` (statique, sans base, testée) agrège
   les lignes d'`Obtention` : drops (doublons compris), par famille / rareté / source, reçues
@@ -400,6 +405,24 @@ carte montée (`app_card_<type>_new`) reste disponible. L'accueil admin a une se
   qui le remplace par un champ de recherche (le `<select>` masqué reste la valeur envoyée
   et reçoit un `change`). Ne pas écraser `attr` dans `form_widget()` sous peine de perdre
   l'attribut.
+- Pages d'administration (roue, attribution, cartes, œuvres, éditeur, et sans famille :
+  récap annuel, utilisateurs, retrait de cartes) : elles étendent
+  `templates/admin/_page_famille.html.twig` (variable `type`, absente pour une page commune :
+  couleur `.ap-commun` ; blocs `ariane`,
+  `avatar`, `titre`, `infos`, `actions`, `familles_route` = motif de route avec `%s` pour le
+  sélecteur Animé / Film / Jeu vidéo, `contenu`), stylées par `public/css/admin_pages.css`
+  (classes `ap-*`, couleur de la famille via `.ap-anime` / `.ap-film` / `.ap-jeu`, raretés
+  `.r1`…`.r6`). Libellés de famille : fonction Twig `famille_admin(type)`. Pagination :
+  `templates/admin/_pagination.html.twig` ; durée relative : `templates/admin/_depuis.html.twig`.
+  Templates communs aux trois familles : `admin/choix_joueur.html.twig` (roue et attribution),
+  `admin/cartes.html.twig` (liste des cartes, filtres côté serveur dans `CardController::index`),
+  `admin/oeuvres.html.twig` / `admin/oeuvre.html.twig` (liste et fiche d'une œuvre, via
+  `App\Controller\OeuvreAdminTrait` utilisé par Anime/Film/JeuController). Choix par
+  pastilles : `<div data-pilote="id-du-select">` + boutons `[data-valeur]`, avec
+  `public/js/pastilles_select.js` qui met à jour le `<select>` masqué et déclenche son
+  `change` (roue, rareté de l'éditeur). L'éditeur accepte `?oeuvre=id&rarete=id` pour se
+  préremplir, et « Créer et en faire une autre » (`encore`) y revient avec la même œuvre et
+  la même rareté.
 - Zoom sur une carte : ajouter l'attribut `data-zoom` à son `<img>` ; `public/js/zoom_carte.js`
   (chargé par `base.html.twig`) l'affiche en grand au clic. Pas sur les mythiques du catalogue,
   dont le clic ouvre la fenêtre de recette.

@@ -13,6 +13,7 @@ use App\Exception\CarteDejaPossedeeException;
 use App\Exception\StockEpuiseException;
 use App\Repository\UserRepository;
 use App\Service\CardAttributionService;
+use App\Service\StatsAdmin;
 use App\Service\WheelOdds;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -33,6 +34,7 @@ class WheelController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly WheelOdds $wheelOdds,
+        private readonly StatsAdmin $statsAdmin,
     ) {
     }
 
@@ -195,7 +197,12 @@ class WheelController extends AbstractController
     {
         $users = $userRepository->createQueryBuilder('u')->orderBy('u.pseudo', 'ASC')->getQuery()->getResult();
 
-        return $this->render('wheel/users.html.twig', ['users' => $users, 'type' => $type->value]);
+        return $this->render('admin/choix_joueur.html.twig', [
+            'users' => $users,
+            'type' => $type->value,
+            'stats' => $this->statsAdmin->joueurs($type),
+            'mode' => 'roue',
+        ]);
     }
 
     private function renderSpinPage(User $user, CardType $type): Response
@@ -217,6 +224,7 @@ class WheelController extends AbstractController
             'rarities333' => $this->getEligibleRaritiesAsArray(WheelOdds::RARITY_WEIGHTS_333),
             'titles' => $titles,
             'maxTirages' => self::MAX_TIRAGES,
+            'stats' => $this->statsAdmin->joueurs($type),
         ]);
     }
 

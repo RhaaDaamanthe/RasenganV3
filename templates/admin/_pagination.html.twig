@@ -1,0 +1,16 @@
+{# Pagination admin. Variables : page, pages, params (paramètres de requête à conserver). #}
+{% if pages > 1 %}
+    {% set route = app.request.attributes.get('_route') %}
+    {% set base = app.request.attributes.get('_route_params')|merge(params|default({})) %}
+    <nav class="ap-pagination">
+        <a href="{{ path(route, base|merge({page: page - 1})) }}" class="{{ page <= 1 ? 'off' }}">‹</a>
+        {% for i in 1..pages %}
+            {% if i == 1 or i == pages or (i >= page - 2 and i <= page + 2) %}
+                <a href="{{ path(route, base|merge({page: i})) }}" class="{{ i == page ? 'actif' }}">{{ i }}</a>
+            {% elseif i == page - 3 or i == page + 3 %}
+                <span>…</span>
+            {% endif %}
+        {% endfor %}
+        <a href="{{ path(route, base|merge({page: page + 1})) }}" class="{{ page >= pages ? 'off' }}">›</a>
+    </nav>
+{% endif %}

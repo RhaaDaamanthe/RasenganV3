@@ -1,18 +1,18 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/_page_famille.html.twig' %}
 
-{% block title %}Roue d'attribution — {{ user.pseudo }}{% endblock %}
+{% block title %}Roue — {{ user.pseudo }}{% endblock %}
 
-{% block stylesheets %}
-    {{ parent() }}
-    <link rel="stylesheet" href="{{ asset('css/styles.css') }}" />
-    <link rel="stylesheet" href="{{ asset('css/admin.css') }}" />
-{% endblock %}
+{% set s = stats[user.id] ?? {cartes: 0, dernierDrop: null, wishlist: 0} %}
 
-{% block body %}
-<main>
-    <div class="admin-container">
+{% block ariane %}<span>›</span><a href="{{ path('app_wheel_%s_users'|replace({'%s': type})) }}">Lancer la roue</a><span>›</span><b>{{ user.pseudo }}</b>{% endblock %}
+{% block avatar %}<span class="ap-avatar">{{ user.pseudo|first|upper }}</span>{% endblock %}
+{% block titre %}Roue pour {{ user.pseudo }}{% endblock %}
+{% block infos %}{{ s.cartes }} carte{{ s.cartes > 1 ? 's' }} {{ famille_admin(type).oeuvre }} · {{ s.wishlist }} en wishlist · dernier drop {% include 'admin/_depuis.html.twig' with {date: s.dernierDrop} only %}{% endblock %}
+{% block actions %}<a class="ap-btn ap-btn-blanc" href="{{ path('app_wheel_%s_users'|replace({'%s': type})) }}">Changer de joueur</a>{% endblock %}
+
+{% block contenu %}
         <div
-            class="wheel-page"
+            class="wheel-page ap-roue"
             data-type="{{ type }}"
             data-rarities="{{ rarities|json_encode|e('html_attr') }}"
             data-rarities333="{{ rarities333|json_encode|e('html_attr') }}"
@@ -22,114 +22,125 @@
             data-confirm-url="{{ path({ anime: 'app_wheel_anime_confirm', film: 'app_wheel_film_confirm', jeu: 'app_wheel_jeu_confirm' }[type], {id: user.id}) }}"
             data-double-chance-url="{{ path('app_wheel_double_chance') }}"
         >
-            <div class="dashboard-hero">
-                <h1>🎡 Roue pour {{ user.pseudo }}</h1>
-            </div>
-
-            <section class="wheel-step" id="step-options">
+            {# Les pastilles (data-pilote) mettent à jour les <select> masqués que lit wheel.js. #}
+            <aside class="ap-panneau ap-roue-options" id="step-options">
                 <h2>Options du tirage</h2>
-                <div class="wheel-options-grid">
-                    <div class="wheel-option-field">
-                        <label for="mode-select">Mode de tirage</label>
-                        <select id="mode-select">
-                            <option value="classic">Classique (42/35/20/3)</option>
-                            <option value="333">333 (33/33/33/1)</option>
-                            <option value="double">Quitte ou double</option>
-                        </select>
-                    </div>
-                    <div class="wheel-option-field">
-                        <label for="title-select">Titre (optionnel)</label>
-                        {# Remplacé par un champ de recherche (select_recherche.js) : vide = tous les titres. #}
-                        <select id="title-select" data-recherche="🎲 Aléatoire (tous les titres) — tapez pour chercher...">
-                            <option value="">🎲 Aléatoire (tous les titres)</option>
-                            {% for title in titles %}
-                                <option value="{{ title.id }}"{% if title.surnoms %} data-surnoms="{{ title.surnoms }}"{% endif %}>{{ title.nom }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="wheel-option-field" id="count-field">
-                        <label for="count-select">Nombre de tirages</label>
-                        <select id="count-select">
-                            {% for n in 1..maxTirages %}
-                                <option value="{{ n }}">{{ n }} {{ n > 1 ? "raretés d'un coup" : 'rareté' }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="wheel-option-field" id="min-rarity-field">
-                        <label for="min-rarity-select">Rareté (optionnel)</label>
-                        <select id="min-rarity-select">
-                            <option value="">Taux classiques</option>
-                            <optgroup label="Rareté minimum">
-                                <option value="min:2">Minimum Rare</option>
-                                <option value="min:3">Minimum Épique</option>
-                            </optgroup>
-                            <optgroup label="Rareté garantie">
-                                <option value="fixe:1">Commune garantie</option>
-                                <option value="fixe:2">Rare garantie</option>
-                                <option value="fixe:3">Épique garantie</option>
-                                <option value="fixe:4">Légendaire garantie</option>
-                            </optgroup>
-                        </select>
+
+                <label class="ap-sous">Mode</label>
+                <select id="mode-select" hidden>
+                    <option value="classic">Classique</option>
+                    <option value="333">333</option>
+                    <option value="double">Quitte ou double</option>
+                </select>
+                <div class="ap-modes" data-pilote="mode-select">
+                    <button type="button" class="ap-mode" data-valeur="classic">Classique <small>42 / 35 / 20 / 3</small></button>
+                    <button type="button" class="ap-mode" data-valeur="333">333 <small>33 / 33 / 33 / 1</small></button>
+                    <button type="button" class="ap-mode" data-valeur="double">Quitte ou double <small>1 tirage</small></button>
+                </div>
+
+                <label class="ap-sous" for="title-select">{{ famille_admin(type).nom }} (optionnel)</label>
+                {# Remplacé par un champ de recherche (select_recherche.js) : vide = toutes les œuvres. #}
+                <select id="title-select" data-recherche="Aléatoire — taper pour chercher…">
+                    <option value="">Aléatoire</option>
+                    {% for title in titles %}
+                        <option value="{{ title.id }}"{% if title.surnoms %} data-surnoms="{{ title.surnoms }}"{% endif %}>{{ title.nom }}</option>
+                    {% endfor %}
+                </select>
+
+                <div id="count-field">
+                    <label class="ap-sous">Nombre de tirages</label>
+                    <select id="count-select" hidden>
+                        {% for n in 1..maxTirages %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
+                    </select>
+                    <div class="ap-nombres" data-pilote="count-select">
+                        {% for n in 1..maxTirages %}<button type="button" data-valeur="{{ n }}">{{ n }}</button>{% endfor %}
                     </div>
                 </div>
-            </section>
 
-            <section class="wheel-step" id="step-double-choice" style="display:none;">
-                <h2>1. Choix du risque</h2>
-                <div class="wheel-result-actions">
-                    <button type="button" id="double-choice-safe-btn" class="btn btn-secondary">🎴 Carte Commune garantie</button>
-                    <button type="button" id="double-choice-gamble-btn" class="btn btn-gamble">🎲 Tenter le 50/50 (→ Rare)</button>
+                <div id="min-rarity-field">
+                    <select id="min-rarity-select" hidden>
+                        <option value="">Aucune</option>
+                        <option value="min:2">Rare</option>
+                        <option value="min:3">Épique</option>
+                        <option value="fixe:1">Commune</option>
+                        <option value="fixe:2">Rare</option>
+                        <option value="fixe:3">Épique</option>
+                        <option value="fixe:4">Légendaire</option>
+                    </select>
+                    <label class="ap-sous">Rareté minimum</label>
+                    <div class="ap-pastilles" data-pilote="min-rarity-select">
+                        <button type="button" class="ap-pastille" data-valeur="">Aucune</button>
+                        <button type="button" class="ap-pastille" data-valeur="min:2">Rare</button>
+                        <button type="button" class="ap-pastille" data-valeur="min:3">Épique</button>
+                    </div>
+                    <label class="ap-sous">Rareté garantie</label>
+                    <div class="ap-pastilles" data-pilote="min-rarity-select">
+                        <button type="button" class="ap-pastille ap-pastille-rarete r1" data-valeur="fixe:1"><i class="pt"></i>Commune</button>
+                        <button type="button" class="ap-pastille ap-pastille-rarete r2" data-valeur="fixe:2"><i class="pt"></i>Rare</button>
+                        <button type="button" class="ap-pastille ap-pastille-rarete r3" data-valeur="fixe:3"><i class="pt"></i>Épique</button>
+                        <button type="button" class="ap-pastille ap-pastille-rarete r4" data-valeur="fixe:4"><i class="pt"></i>Légendaire</button>
+                    </div>
                 </div>
-                <p class="wheel-message wheel-message-error" id="double-choice-error" style="display:none;"></p>
-            </section>
 
-            <section class="wheel-step" id="step-rarity">
-                <h2 id="rarity-step-title">1. Rareté</h2>
-                {# Une roue par tirage, construite par wheel.js. #}
-                <div class="wheel-draws" id="rarity-reels"></div>
-                <button type="button" id="spin-rarity-btn" class="btn btn-action">Lancer la roue des raretés</button>
-            </section>
+                <div class="ap-chances" id="wheel-chances"></div>
+            </aside>
 
-            <section class="wheel-step wheel-collapsible" id="step-card">
-                <h2>2. Carte <span id="draw-number-label"></span><span class="wheel-rarity-tag" id="rarity-result-label"></span></h2>
-                <div class="wheel-viewport">
-                    <div class="wheel-strip" id="card-strip"></div>
-                </div>
-                <div class="wheel-result-actions">
-                    <button type="button" id="spin-card-btn" class="btn btn-action">Lancer la roue des cartes</button>
-                    <button type="button" id="step-card-redouble-btn" class="btn btn-gamble" style="display:none;">🎲 Redoubler (25% → Épique)</button>
-                </div>
-                <p class="wheel-message wheel-message-error" id="card-error-message" style="display:none;"></p>
-            </section>
+            <div class="ap-roue-etapes">
+        <section class="wheel-step" id="step-double-choice" style="display:none;">
+            <h2 data-n="1">Choix du risque</h2>
+            <div class="wheel-result-actions">
+                <button type="button" id="double-choice-safe-btn" class="btn btn-secondary">Carte Commune garantie</button>
+                <button type="button" id="double-choice-gamble-btn" class="btn btn-gamble">Tenter le 50/50 (→ Rare)</button>
+            </div>
+            <p class="wheel-message wheel-message-error" id="double-choice-error" style="display:none;"></p>
+        </section>
 
-            <section class="wheel-result wheel-collapsible" id="wheel-result">
-                <h2>Résultat</h2>
-                <div class="wheel-result-card">
-                    <img id="result-image" src="" alt="" style="display:none;">
-                    <p id="result-name"></p>
-                    <p class="wheel-wishlist-hit" id="wheel-wishlist-hit" hidden>
-                        💖 Cette carte est dans la wishlist de {{ user.pseudo }} !
-                    </p>
-                </div>
-                <div class="wheel-result-actions" id="wheel-decision-actions">
-                    <button type="button" id="cancel-btn" class="btn btn-danger">✖ Annuler</button>
-                    <button type="button" id="confirm-btn" class="btn btn-success">✔ Attribuer la carte</button>
-                </div>
-                <div class="wheel-result-actions" id="wheel-after-actions" style="display:none;">
-                    <button type="button" id="next-draw-btn" class="btn btn-action" style="display:none;"></button>
-                    <button type="button" id="retry-btn" class="btn btn-secondary">Nouveau tirage</button>
-                </div>
-                <p class="wheel-message" id="wheel-status-message"></p>
-            </section>
+        <section class="wheel-step" id="step-rarity">
+            <h2 id="rarity-step-title" data-n="1">Raretés</h2>
+            {# Une roue par tirage, construite par wheel.js. #}
+            <div class="wheel-draws" id="rarity-reels"></div>
+            <button type="button" id="spin-rarity-btn" class="btn btn-action">Lancer la roue des raretés</button>
+        </section>
 
-            <a href="{{ path({ anime: 'app_wheel_anime_users', film: 'app_wheel_film_users', jeu: 'app_wheel_jeu_users' }[type]) }}" class="btn btn-secondary wheel-back-link">← Retour à la liste des joueurs</a>
+        <section class="wheel-step wheel-collapsible" id="step-card">
+            <h2 data-n="2">Carte <span id="draw-number-label"></span><span class="wheel-rarity-tag" id="rarity-result-label"></span></h2>
+            <div class="wheel-viewport">
+                <div class="wheel-strip" id="card-strip"></div>
+            </div>
+            <div class="wheel-result-actions">
+                <button type="button" id="spin-card-btn" class="btn btn-action">Lancer la roue des cartes</button>
+                <button type="button" id="step-card-redouble-btn" class="btn btn-gamble" style="display:none;">Redoubler (25 % → Épique)</button>
+            </div>
+            <p class="wheel-message wheel-message-error" id="card-error-message" style="display:none;"></p>
+        </section>
+
+        <section class="wheel-result wheel-collapsible" id="wheel-result">
+            <h2 data-n="3">Résultat</h2>
+            <div class="wheel-result-card">
+                <img id="result-image" src="" alt="" style="display:none;">
+                <p id="result-name"></p>
+                <p class="wheel-wishlist-hit" id="wheel-wishlist-hit" hidden>
+                    Dans la wishlist de {{ user.pseudo }}
+                </p>
+            </div>
+            <div class="wheel-result-actions" id="wheel-decision-actions">
+                <button type="button" id="cancel-btn" class="btn btn-danger">Annuler ce tirage</button>
+                <button type="button" id="confirm-btn" class="btn btn-success">Attribuer la carte</button>
+            </div>
+            <div class="wheel-result-actions" id="wheel-after-actions" style="display:none;">
+                <button type="button" id="next-draw-btn" class="btn btn-action" style="display:none;"></button>
+                <button type="button" id="retry-btn" class="btn btn-secondary">Nouveau tirage</button>
+            </div>
+            <p class="wheel-message" id="wheel-status-message"></p>
+        </section>
+
+            </div>
         </div>
-    </div>
-</main>
 {% endblock %}
 
 {% block javascripts %}
     {{ parent() }}
     <script src="{{ asset('js/select_recherche.js') }}"></script>
     <script src="{{ asset('js/wheel.js') }}"></script>
+    <script src="{{ asset('js/pastilles_select.js') }}"></script>
 {% endblock %}

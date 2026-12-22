@@ -1,107 +1,71 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/_page_famille.html.twig' %}
 
 {% block title %}Gestion des utilisateurs{% endblock %}
+{% block ariane %}<span>›</span><b>Utilisateurs</b>{% endblock %}
+{% block titre %}Utilisateurs{% endblock %}
+{% block infos %}{{ users|length }} comptes · {{ users|filter(u => u.admin)|length }} admin{{ users|filter(u => u.admin)|length > 1 ? 's' }}{% endblock %}
 
-{% block stylesheets %}
-    {{ parent() }}
-    <link rel="stylesheet" href="{{ asset('css/styles.css') }}" />
-    <link rel="stylesheet" href="{{ asset('css/admin.css') }}" />
-    <style>
-        .users-list-page .user-card-role {
-            align-self: center;
-            margin-top: -6px;
-            padding: 2px 10px;
-            border-radius: 999px;
-            background: #eef2ff;
-            color: #4338ca;
-            font-size: 0.75rem;
-            font-weight: 600;
-        }
+{% block contenu %}
+    <div class="ap-panneau ap-ligne">
+        <label class="ap-recherche ap-champ">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="search" id="joueur-recherche" placeholder="Rechercher un pseudo ou un e-mail…" autocomplete="off">
+        </label>
+    </div>
 
-        .users-list-page .user-card-actions {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            padding-top: 10px;
-            border-top: 1px solid #e5e7eb;
-        }
+    <div class="ap-grille ap-grille-joueurs" id="joueurs">
+        {% for user in users %}
+            <article class="ap-joueur" data-pseudo="{{ (user.pseudo ~ ' ' ~ user.email)|lower }}">
+                <div class="ap-joueur-haut">
+                    <span class="ap-avatar">{{ user.pseudo|first|upper }}</span>
+                    <div style="min-width: 0">
+                        <b>{{ user.pseudo }}{% if user.admin %} <span class="ap-tag ap-tag-admin">Admin</span>{% endif %}</b>
+                        <small class="ap-ellipse" title="{{ user.email }}">{{ user.email }}</small>
+                    </div>
+                </div>
 
-        .users-list-page .user-card-actions .btn {
-            width: 100%;
-        }
+                <form method="post" action="{{ path('app_set_user_discord_id', {id: user.id}) }}" class="ap-champ-bouton">
+                    <input type="hidden" name="_token" value="{{ csrf_token('set-discord-id' ~ user.id) }}">
+                    <i class="fa-brands fa-discord"></i>
+                    <input type="text" name="discord_id" value="{{ user.discordId }}" placeholder="ID Discord (17 à 20 chiffres)" title="ID Discord : 17 à 20 chiffres" inputmode="numeric" aria-label="ID Discord">
+                    <button type="submit" class="ap-ico" title="Enregistrer l'ID Discord"><i class="fa-solid fa-check"></i></button>
+                </form>
 
-        .users-list-page .user-card-self {
-            padding-top: 10px;
-            border-top: 1px solid #e5e7eb;
-            font-size: 0.8rem;
-            color: #9ca3af;
-            text-align: center;
-        }
-    </style>
+                <form method="post" action="{{ path('app_reset_user_password', {id: user.id}) }}" class="ap-champ-bouton"
+                      onsubmit="return confirm('Réinitialiser le mot de passe de {{ user.pseudo|e('js') }} ?')">
+                    <input type="hidden" name="_token" value="{{ csrf_token('reset-password' ~ user.id) }}">
+                    <i class="fa-solid fa-key"></i>
+                    <input type="text" name="new_password" placeholder="Nouveau mot de passe" required aria-label="Nouveau mot de passe">
+                    <button type="submit" class="ap-ico" title="Réinitialiser le mot de passe"><i class="fa-solid fa-rotate"></i></button>
+                </form>
+
+                {% if user != app.user %}
+                    <div class="ap-joueur-actions">
+                        <form method="post" action="{{ path('app_toggle_user_admin', {id: user.id}) }}"
+                              onsubmit="return confirm('{{ user.admin ? 'Retirer les droits d\\\'administration à' : 'Donner les droits d\\\'administration à' }} {{ user.pseudo|e('js') }} ?')">
+                            <input type="hidden" name="_token" value="{{ csrf_token('toggle-admin' ~ user.id) }}">
+                            <button type="submit" class="ap-btn ap-btn-doux ap-btn-plein">
+                                <i class="fa-solid {{ user.admin ? 'fa-user-minus' : 'fa-user-shield' }}"></i>{{ user.admin ? 'Retirer admin' : 'Passer admin' }}
+                            </button>
+                        </form>
+                        <form method="post" action="{{ path('app_delete_user', {id: user.id}) }}"
+                              onsubmit="return confirm('Supprimer définitivement le compte de {{ user.pseudo|e('js') }} ?\n\nSa collection, ses wishlists, ses badges et tous les échanges où il apparaît seront effacés. Cette action est irréversible.')">
+                            <input type="hidden" name="_token" value="{{ csrf_token('delete-user' ~ user.id) }}">
+                            <button type="submit" class="ap-btn ap-btn-danger ap-btn-plein"><i class="fa-solid fa-trash"></i>Supprimer</button>
+                        </form>
+                    </div>
+                {% else %}
+                    <p class="ap-texte-doux ap-joueur-moi">C'est ton compte</p>
+                {% endif %}
+            </article>
+        {% else %}
+            <p class="ap-vide">Aucun joueur.</p>
+        {% endfor %}
+    </div>
+    <p class="ap-vide" id="joueurs-aucun" hidden>Aucun joueur ne correspond.</p>
 {% endblock %}
 
-{% block body %}
-<main>
-    <div class="admin-container users-list-page">
-        <div class="dashboard-hero">
-            <h1>👤 Gestion des utilisateurs</h1>
-        </div>
-
-        <div class="user-grid">
-            {% for user in users %}
-                <div class="user-card">
-                    <span class="user-card-name">{{ user.pseudo }}</span>
-                    <span class="user-card-email">{{ user.email }}</span>
-                    {% if user.admin %}
-                        <span class="user-card-role">🛡️ Administrateur</span>
-                    {% endif %}
-                    <form method="post" action="{{ path('app_set_user_discord_id', {'id': user.id}) }}" class="user-card-form">
-                        <input type="hidden" name="_token" value="{{ csrf_token('set-discord-id' ~ user.id) }}">
-                        <input type="text" name="discord_id" value="{{ user.discordId }}" placeholder="ID Discord (17-20 chiffres)" inputmode="numeric" class="user-card-input">
-                        <button type="submit" class="btn btn-secondary">
-                            💬 Enregistrer l’ID Discord
-                        </button>
-                    </form>
-                    <form method="post" action="{{ path('app_reset_user_password', {'id': user.id}) }}" class="user-card-form">
-                        <input type="hidden" name="_token" value="{{ csrf_token('reset-password' ~ user.id) }}">
-                        <input type="text" name="new_password" placeholder="Nouveau mot de passe" required class="user-card-input">
-                        <button type="submit" class="btn btn-primary" onclick="return confirm('Réinitialiser le mot de passe de {{ user.pseudo }} ?')">
-                            🔑 Réinitialiser
-                        </button>
-                    </form>
-                    {% if user != app.user %}
-                        <div class="user-card-actions">
-                            <form method="post" action="{{ path('app_toggle_user_admin', {'id': user.id}) }}" class="user-card-form">
-                                <input type="hidden" name="_token" value="{{ csrf_token('toggle-admin' ~ user.id) }}">
-                                {% if user.admin %}
-                                    <button type="submit" class="btn btn-warning" onclick="return confirm('Retirer les droits d\'administration à {{ user.pseudo|e('js') }} ?')">
-                                        ⬇️ Retirer admin
-                                    </button>
-                                {% else %}
-                                    <button type="submit" class="btn btn-secondary" onclick="return confirm('Donner les droits d\'administration à {{ user.pseudo|e('js') }} ?')">
-                                        🛡️ Passer admin
-                                    </button>
-                                {% endif %}
-                            </form>
-                            <form method="post" action="{{ path('app_delete_user', {'id': user.id}) }}" class="user-card-form">
-                                <input type="hidden" name="_token" value="{{ csrf_token('delete-user' ~ user.id) }}">
-                                <button type="submit" class="btn btn-danger" onclick="return confirm('Supprimer définitivement le compte de {{ user.pseudo|e('js') }} ?\n\nSa collection, ses wishlists, ses badges et tous les échanges où il apparaît seront effacés. Cette action est irréversible.')">
-                                    🗑️ Supprimer
-                                </button>
-                            </form>
-                        </div>
-                    {% else %}
-                        <span class="user-card-self">C'est votre compte</span>
-                    {% endif %}
-                </div>
-            {% else %}
-                <p>Aucun joueur trouvé.</p>
-            {% endfor %}
-        </div>
-
-        <div class="users-list-footer">
-            <a href="{{ path('app_admin') }}" class="btn btn-secondary">← Retour au tableau de bord</a>
-        </div>
-    </div>
-</main>
+{% block javascripts %}
+    {{ parent() }}
+    {% include 'admin/_recherche_joueurs.html.twig' %}
 {% endblock %}

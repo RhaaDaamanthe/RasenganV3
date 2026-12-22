@@ -11,6 +11,8 @@ use App\Form\CardAnimeType;
 use App\Form\CardFilmType;
 use App\Form\CardJeuType;
 use App\Service\CardComposer;
+use App\Service\RechercheTitre;
+use App\Service\StatsAdmin;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
@@ -30,17 +32,18 @@ final class CardController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly CardComposer $composer,
+        private readonly StatsAdmin $statsAdmin,
     ) {
     }
 
     #[Route('/card/anime', name: 'app_card_anime_index', methods: ['GET'])]
-    public function animeIndex(): Response { return $this->index(CardType::Anime); }
+    public function animeIndex(Request $request): Response { return $this->index($request, CardType::Anime); }
 
     #[Route('/card/film', name: 'app_card_film_index', methods: ['GET'])]
-    public function filmIndex(): Response { return $this->index(CardType::Film); }
+    public function filmIndex(Request $request): Response { return $this->index($request, CardType::Film); }
 
     #[Route('/card/jeu', name: 'app_card_jeu_index', methods: ['GET'])]
-    public function jeuIndex(): Response { return $this->index(CardType::Jeu); }
+    public function jeuIndex(Request $request): Response { return $this->index($request, CardType::Jeu); }
 
     #[Route('/card/anime/new', name: 'app_card_anime_new', methods: ['GET', 'POST'])]
     public function animeNew(Request $request): Response { return $this->form($request, new CardAnime(), true); }
@@ -69,10 +72,79 @@ final class CardController extends AbstractController
     #[Route('/card/jeu/{id}', name: 'app_card_jeu_delete', methods: ['POST'])]
     public function jeuDelete(Request $request, CardJeu $card): Response { return $this->delete($request, $card); }
 
-    private function index(CardType $type): Response
+    private const CARTES_PAR_PAGE = 30;
+
+    /**
+     * Liste des cartes d'une famille, filtrée côté serveur : texte (nom, description, œuvre
+     * ou surnom), œuvre, origine (éditeur / montée à la main), rareté, stock épuisé.
+     */
+    private function index(Request $request, CardType $type): Response
     {
-        return $this->render("card_{$type->value}/index.html.twig", [
-            "card_{$type->value}s" => $this->entityManager->getRepository($type->cardClass())->findAll(),
+        $filtres = [
+            'q' => trim((string) $request->query->get('q', '')),
+            'oeuvre' => $request->query->getInt('oeuvre') ?: null,
+            'origine' => in_array($request->query->get('origine'), ['editeur', 'montee'], true) ? $request->query->get('origine') : null,
+            'rarete' => $request->query->getInt('rarete') ?: null,
+            'epuise' => $request->query->getBoolean('epuise'),
+        ];
+
+        $distribuees = $this->entityManager->createQueryBuilder()
+            ->select('COALESCE(SUM(uc.quantity), 0)')
+            ->from($type->userCardClass(), 'uc')
+            ->where(sprintf('uc.%s = c', $type->cardProperty()))
+            ->getDQL();
+
+        $qb = $this->entityManager->getRepository($type->cardClass())->createQueryBuilder('c')
+            ->leftJoin('c.' . $type->titleProperty(), 't');
+        if ($filtres['q'] !== '') {
+            $qb->andWhere('LOWER(c.nom) LIKE :q OR LOWER(c.description) LIKE :q OR ' . RechercheTitre::condition('t', 'q'))
+                ->setParameter('q', RechercheTitre::motif($filtres['q']));
+        }
+        if ($filtres['oeuvre']) {
+            $qb->andWhere('t.id = :oeuvre')->setParameter('oeuvre', $filtres['oeuvre']);
+        }
+        if ($filtres['origine']) {
+            $qb->andWhere($filtres['origine'] === 'editeur' ? 'c.composition IS NOT NULL' : 'c.composition IS NULL');
+        }
+
+        // Compteurs des pastilles de rareté et « stock épuisé », avant ces deux filtres.
+        $parRarete = [];
+        foreach ((clone $qb)->select('IDENTITY(c.rarity) AS rid, COUNT(c.id) AS n')->groupBy('rid')->getQuery()->getArrayResult() as $ligne) {
+            $parRarete[(int) $ligne['rid']] = (int) $ligne['n'];
+        }
+        $epuises = (int) (clone $qb)->select('COUNT(c.id)')->andWhere("c.quantity <= ($distribuees)")->getQuery()->getSingleScalarResult();
+
+        if ($filtres['rarete']) {
+            $qb->andWhere('c.rarity = :rarete')->setParameter('rarete', $filtres['rarete']);
+        }
+        if ($filtres['epuise']) {
+            $qb->andWhere("c.quantity <= ($distribuees)");
+        }
+
+        $total = (int) (clone $qb)->select('COUNT(c.id)')->getQuery()->getSingleScalarResult();
+        $pages = max(1, (int) ceil($total / self::CARTES_PAR_PAGE));
+        $page = min(max(1, $request->query->getInt('page', 1)), $pages);
+
+        $cartes = $qb->addSelect('t')
+            ->orderBy('c.id', 'DESC')
+            ->setFirstResult(($page - 1) * self::CARTES_PAR_PAGE)
+            ->setMaxResults(self::CARTES_PAR_PAGE)
+            ->getQuery()->getResult();
+
+        return $this->render('admin/cartes.html.twig', [
+            'type' => $type->value,
+            'cartes' => $cartes,
+            'filtres' => $filtres,
+            'parRarete' => $parRarete,
+            'epuises' => $epuises,
+            'total' => $total,
+            'page' => $page,
+            'pages' => $pages,
+            'distribuees' => $this->statsAdmin->distribuees($type),
+            'raretes' => $this->entityManager->getRepository(Rarities::class)->findBy([], ['id' => 'ASC']),
+            'oeuvres' => $this->entityManager->getRepository($type->titleClass())->findBy([], ['nom' => 'ASC']),
+            'totalCartes' => $this->entityManager->getRepository($type->cardClass())->count([]),
+            'totalOeuvres' => $this->entityManager->getRepository($type->titleClass())->count([]),
         ]);
     }
 

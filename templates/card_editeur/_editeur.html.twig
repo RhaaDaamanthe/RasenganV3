@@ -1,59 +1,109 @@
 {#
     Éditeur de carte animé, film ou jeu vidéo (partagé par la création et la modification).
-    Variables : form, champ_titre, config_editeur, button_label, image_actuelle (optionnelle).
+    Variables : form, champ_titre, config_editeur, button_label, route_liste, nouvelle (bool),
+    image_actuelle (optionnelle).
     Le JS (public/js/card_editor.js) dessine l'aperçu avec la même mise en page que
-    App\Service\CardComposer et remplit les champs cachés du cadrage.
+    App\Service\CardComposer et remplit les champs cachés du cadrage. Les pastilles de
+    rareté pilotent le <select> masqué (public/js/pastilles_select.js).
 #}
 {{ form_start(form, {'attr': {'class': 'editeur-carte', 'novalidate': 'novalidate', 'data-config': config_editeur|json_encode}}) }}
-    <div class="editeur-colonne editeur-champs">
-        {{ form_errors(form) }}
-        {{ form_row(form.nom) }}
-        {{ form_row(form[champ_titre]) }}
-        {{ form_row(form.titreDeuxLignes) }}
-        <div class="editeur-ligne">
-            {{ form_row(form.rarity) }}
-            {{ form_row(form.numero) }}
+    <div class="ap-editeur">
+        <div class="editeur-champs">
+            {% if not form.vars.valid %}<div class="ap-panneau">{{ form_errors(form) }}</div>{% endif %}
+
+            <section class="ap-panneau ap-champs">
+                <p class="ap-etiquette">1 · Identité</p>
+                {{ form_row(form.nom, {label: 'Nom du perso'}) }}
+                <div>
+                    {{ form_label(form[champ_titre]) }}
+                    {{ form_widget(form[champ_titre]) }}
+                    <span class="ap-aide">Recherche aussi par surnom (ex. « SNK »).</span>
+                    {{ form_errors(form[champ_titre]) }}
+                </div>
+                <label class="ap-case">{{ form_widget(form.titreDeuxLignes) }} Titre sur 2 lignes (pour les noms longs)</label>
+            </section>
+
+            <section class="ap-panneau ap-champs">
+                <p class="ap-etiquette">2 · Rareté et numéro</p>
+                <div>
+                    <label>Rareté</label>
+                    {{ form_widget(form.rarity, {attr: {hidden: 'hidden'}}) }}
+                    <div class="ap-pastilles" data-pilote="{{ form.rarity.vars.id }}">
+                        {% for choix in form.rarity.vars.choices %}
+                            <button type="button" class="ap-pastille ap-pastille-rarete r{{ choix.value }}" data-valeur="{{ choix.value }}"><i class="pt"></i>{{ choix.label }}</button>
+                        {% endfor %}
+                    </div>
+                    <span class="ap-aide">Seules les raretés dont le cadre existe sont proposées.</span>
+                    {{ form_errors(form.rarity) }}
+                </div>
+                <div class="ap-ligne" style="align-items: flex-start">
+                    <div style="flex: 0 0 140px">{{ form_row(form.numero) }}</div>
+                    <div style="flex: 1 1 200px">{{ form_row(form.evenement) }}</div>
+                </div>
+                {% include '_evenements_datalist.html.twig' %}
+            </section>
+
+            <section class="ap-panneau ap-champs">
+                <p class="ap-etiquette">3 · Image et description</p>
+                <label class="ap-depot">
+                    <i class="fa-regular fa-image"></i>
+                    <span><b data-depot-nom>{{ image_actuelle ? 'Changer l\'image du perso' : 'Choisir l\'image du perso' }}</b><small>Glisse une image ou clique · JPG, PNG, WEBP</small></span>
+                    {{ form_widget(form.image) }}
+                </label>
+                {{ form_errors(form.image) }}
+                {{ form_row(form.description) }}
+            </section>
+
+            {{ form_widget(form.cadrageX) }}
+            {{ form_widget(form.cadrageY) }}
+            {{ form_widget(form.cadrageScale) }}
+            {{ form_rest(form) }}
         </div>
-        {{ form_row(form.evenement) }}
-        {% include '_evenements_datalist.html.twig' %}
-        {{ form_row(form.image) }}
-        {{ form_row(form.description) }}
 
-        {{ form_widget(form.cadrageX) }}
-        {{ form_widget(form.cadrageY) }}
-        {{ form_widget(form.cadrageScale) }}
-        {{ form_rest(form) }}
+        <aside class="ap-panneau ap-apercu editeur-apercu">
+            <p class="ap-etiquette">Aperçu en direct</p>
+            <div class="editeur-canvas-cadre">
+                <canvas class="editeur-canvas" width="762" height="1051" aria-label="Aperçu de la carte"></canvas>
+                <div class="editeur-vide" data-editeur="vide">
+                    <i class="fas fa-image"></i>
+                    <span>Choisis l'image du perso<br>pour voir l'aperçu</span>
+                </div>
+            </div>
 
-        <button class="btn btn-primary editeur-valider" type="submit">{{ button_label }}</button>
+            <div class="editeur-controles" data-editeur="controles" hidden>
+                <label class="editeur-zoom">
+                    <i class="fas fa-search-minus" aria-hidden="true"></i>
+                    <input type="range" min="1" max="4" step="0.01" value="1" data-editeur="zoom" aria-label="Zoom">
+                    <i class="fas fa-search-plus" aria-hidden="true"></i>
+                </label>
+                <button type="button" class="ap-btn ap-btn-doux" data-editeur="recentrer">Recentrer</button>
+            </div>
+            <p class="editeur-aide" data-editeur="aide" hidden>
+                Glisse l'image pour la placer, molette ou curseur pour zoomer.
+            </p>
+            <p class="editeur-alerte" data-editeur="alerte" hidden></p>
+
+            {% if image_actuelle %}
+                <details class="editeur-image-actuelle">
+                    <summary>Image actuelle de la carte</summary>
+                    <img src="{{ asset(image_actuelle) }}" alt="Image actuelle">
+                </details>
+            {% endif %}
+        </aside>
     </div>
 
-    <div class="editeur-colonne editeur-apercu">
-        <div class="editeur-canvas-cadre">
-            <canvas class="editeur-canvas" width="762" height="1051" aria-label="Aperçu de la carte"></canvas>
-            <div class="editeur-vide" data-editeur="vide">
-                <i class="fas fa-image"></i>
-                <span>Choisissez l'image du perso<br>pour voir l'aperçu</span>
-            </div>
-        </div>
-
-        <div class="editeur-controles" data-editeur="controles" hidden>
-            <label class="editeur-zoom">
-                <i class="fas fa-search-minus" aria-hidden="true"></i>
-                <input type="range" min="1" max="4" step="0.01" value="1" data-editeur="zoom" aria-label="Zoom">
-                <i class="fas fa-search-plus" aria-hidden="true"></i>
-            </label>
-            <button type="button" class="btn btn-secondary" data-editeur="recentrer">Recentrer</button>
-        </div>
-        <p class="editeur-aide" data-editeur="aide" hidden>
-            Glissez l'image pour la placer, molette ou curseur pour zoomer.
-        </p>
-        <p class="editeur-alerte" data-editeur="alerte" hidden></p>
-
-        {% if image_actuelle %}
-            <details class="editeur-image-actuelle">
-                <summary>Image actuelle de la carte</summary>
-                <img src="{{ asset(image_actuelle) }}" alt="Image actuelle">
-            </details>
+    <div class="ap-panneau ap-barre-bas">
+        <a class="ap-btn ap-btn-doux" href="{{ path(route_liste) }}">Annuler</a>
+        {% if nouvelle|default(false) %}
+            <button class="ap-btn ap-btn-doux" type="submit" name="encore" value="1">Créer et en faire une autre</button>
         {% endif %}
+        <button class="ap-btn" type="submit">{{ button_label }}</button>
     </div>
 {{ form_end(form) }}
+<script>
+    // Nom du fichier choisi dans la zone de dépôt.
+    document.querySelector('.ap-depot input[type="file"]')?.addEventListener('change', e => {
+        const nom = e.target.files[0]?.name;
+        if (nom) document.querySelector('[data-depot-nom]').textContent = nom;
+    });
+</script>

@@ -163,8 +163,28 @@ document.addEventListener("DOMContentLoaded", () => {
         return modeSelect.value === "double" ? 1 : parseInt(countSelect.value, 10) || 1;
     }
 
+    // Barre « Chances avec ces options » (#wheel-chances), si la page en a une.
+    const chances = document.getElementById("wheel-chances");
+    function refreshChances() {
+        if (!chances) return;
+        if (modeSelect.value === "double") {
+            chances.innerHTML = "<b>Chances</b>Commune garantie, ou 50 % de passer en Rare (puis 25 % en Épique).";
+            return;
+        }
+        const table = getWeightedRarities(getBaseRarityTable(), rarityFilter());
+        const total = table.reduce((sum, r) => sum + r.weight, 0) || 1;
+        const pct = r => Math.round(r.weight / total * 1000) / 10;
+        chances.innerHTML = "<b>Chances avec ces options</b>"
+            + '<span class="ap-barre-raretes">'
+            + table.map(r => `<i class="r${r.id}" style="width:${pct(r)}%"></i>`).join("")
+            + "</span>"
+            + table.map(r => `${r.libelle} ${pct(r).toLocaleString("fr-FR")} %`).join(" · ");
+    }
+    minRaritySelect.addEventListener("change", refreshChances);
+
     // Affiche l'étape "1. Choix du risque" (Quitte ou double) ou "1. Rareté" (Classique/333).
     function updateModeVisibility() {
+        refreshChances();
         const isDoubleMode = modeSelect.value === "double";
         stepDoubleChoice.style.display = isDoubleMode ? "" : "none";
         stepRarity.style.display = isDoubleMode ? "none" : "";
@@ -414,7 +434,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function resetFlow() {
         collapse(stepCard);
         collapse(wheelResult);
-        rarityStepTitle.textContent = "1. Rareté";
+        rarityStepTitle.textContent = "Raretés";
         spinCardBtn.textContent = "Lancer la roue des cartes";
         redoubleBtn.style.display = "none";
         cardErrorMessage.style.display = "none";
@@ -642,7 +662,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const winLabel = step === "to-rare" ? "Rare" : "Épique";
         const winId = step === "to-rare" ? 2 : 3;
 
-        rarityStepTitle.textContent = `🎲 Tirage au sort : ${winLabel} ou Perdu ?`;
+        rarityStepTitle.textContent = `Tirage au sort : ${winLabel} ou perdu ?`;
         stepRarity.style.display = "";
         spinRarityBtn.style.display = "none";
         collapse(stepCard);

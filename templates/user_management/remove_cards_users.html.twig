@@ -1,37 +1,43 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/_page_famille.html.twig' %}
 
 {% block title %}Retirer des cartes{% endblock %}
+{% block ariane %}<span>›</span><b>Retirer des cartes</b>{% endblock %}
+{% block titre %}Retirer des cartes{% endblock %}
 
-{% block stylesheets %}
-    {{ parent() }}
-    <link rel="stylesheet" href="{{ asset('css/styles.css') }}" />
-    <link rel="stylesheet" href="{{ asset('css/admin.css') }}" />
+{% block contenu %}
+    <div class="ap-panneau ap-ligne">
+        <label class="ap-recherche ap-champ">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="search" id="joueur-recherche" placeholder="Rechercher un joueur…" autocomplete="off">
+        </label>
+    </div>
+
+    <div class="ap-grille ap-grille-joueurs" id="joueurs">
+        {% for user in users %}
+            {% set c = cartes[user.id] ?? {} %}
+            {% set total = c|reduce((t, n) => t + n, 0) %}
+            <article class="ap-joueur" data-pseudo="{{ (user.pseudo ~ ' ' ~ user.email)|lower }}">
+                <div class="ap-joueur-haut">
+                    <span class="ap-avatar">{{ user.pseudo|first|upper }}</span>
+                    <div style="min-width: 0">
+                        <b>{{ user.pseudo }}</b>
+                        <small class="ap-ellipse" title="{{ user.email }}">{{ user.email }}</small>
+                    </div>
+                </div>
+                <div class="ap-pastilles">
+                    <span class="ap-tag ap-tag-gris">{{ total }} carte{{ total > 1 ? 's' }}</span>
+                    {% for t, n in c %}{% if n %}<span class="ap-tag ap-tag-gris">{{ n }} {{ famille_admin(t).oeuvre }}</span>{% endif %}{% endfor %}
+                </div>
+                <a class="ap-btn ap-btn-plein" href="{{ path('app_remove_user_cards', {id: user.id}) }}"><i class="fa-solid fa-layer-group"></i>Voir ses cartes</a>
+            </article>
+        {% else %}
+            <p class="ap-vide">Aucun joueur.</p>
+        {% endfor %}
+    </div>
+    <p class="ap-vide" id="joueurs-aucun" hidden>Aucun joueur ne correspond.</p>
 {% endblock %}
 
-{% block body %}
-<main>
-    <div class="admin-container users-list-page">
-        <div class="dashboard-hero">
-            <h1>❌ Retirer des cartes aux joueurs</h1>
-        </div>
-
-        <div class="user-grid">
-            {% for user in users %}
-                <div class="user-card">
-                    <span class="user-card-name">{{ user.pseudo }}</span>
-                    <span class="user-card-email">{{ user.email }}</span>
-                    <a href="{{ path('app_remove_user_cards', {'id': user.id}) }}" class="btn btn-danger">
-                        Voir ses cartes
-                    </a>
-                </div>
-            {% else %}
-                <p>Aucun joueur trouvé.</p>
-            {% endfor %}
-        </div>
-
-        <div class="users-list-footer">
-            <a href="{{ path('app_admin') }}" class="btn btn-secondary">← Retour au tableau de bord</a>
-        </div>
-    </div>
-</main>
+{% block javascripts %}
+    {{ parent() }}
+    {% include 'admin/_recherche_joueurs.html.twig' %}
 {% endblock %}

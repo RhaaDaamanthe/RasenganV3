@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\CardAnime;
 use App\Entity\CardFilm;
 use App\Entity\CardJeu;
+use App\Entity\Rarities;
 use App\Enum\CardType;
 use App\Form\CardEditeurType;
 use App\Service\Cadrage;
@@ -82,6 +83,17 @@ final class CardEditeurController extends AbstractController
 
         $classe = $type->cardClass();
         $carte = new $classe(); // numéro proposé par le JS une fois la rareté choisie
+
+        // Préremplissage depuis la fiche d'une œuvre (?oeuvre=id&rarete=id).
+        if (!$request->isMethod('POST')) {
+            $oeuvre = $request->query->getInt('oeuvre') ? $this->em->getRepository($type->titleClass())->find($request->query->getInt('oeuvre')) : null;
+            if ($oeuvre !== null) {
+                $carte->{'set' . ucfirst($type->titleProperty())}($oeuvre);
+            }
+            if (in_array($request->query->getInt('rarete'), $raretes, false)) {
+                $carte->setRarity($this->em->getRepository(Rarities::class)->find($request->query->getInt('rarete')));
+            }
+        }
         $form = $this->createForm(CardEditeurType::class, $carte, [
             'type' => $type,
             'raretes_disponibles' => $raretes,
@@ -122,6 +134,14 @@ final class CardEditeurController extends AbstractController
             }
 
             $this->addFlash('success', sprintf('La carte « %s » a été créée.', $carte->getNom()));
+
+            // « Créer et en faire une autre » : retour à l'éditeur, même œuvre et même rareté.
+            if ($request->request->has('encore')) {
+                return $this->redirectToRoute('app_card_' . $type->value . '_editeur_new', [
+                    'oeuvre' => $type->titleOf($carte)?->getId(),
+                    'rarete' => $carte->getRarity()?->getId(),
+                ], Response::HTTP_SEE_OTHER);
+            }
 
             return $this->redirectToRoute($this->routeListe($type), [], Response::HTTP_SEE_OTHER);
         }
@@ -238,6 +258,7 @@ final class CardEditeurController extends AbstractController
         return $this->render($template, [
             'form' => $form,
             'carte' => $carte,
+            'type' => $type->value,
             'champ_titre' => $type->titleProperty(),
             'libelle_titre' => $type->titleLabel(),
             'route_liste' => $this->routeListe($type),

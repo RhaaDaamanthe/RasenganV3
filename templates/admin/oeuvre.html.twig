@@ -1,0 +1,41 @@
+{# Fiche d'une œuvre (OeuvreAdminTrait::ficherOeuvre) : chiffres et cartes par rareté. #}
+{% extends 'admin/_page_famille.html.twig' %}
+
+{% set f = famille_admin(type) %}
+{% set nbCartes = oeuvre.cards|length %}
+
+{% block title %}{{ oeuvre.nom }}{% endblock %}
+{% block ariane %}<span>›</span><a href="{{ path('app_' ~ type ~ '_index') }}">{{ f.Oeuvres }}</a><span>›</span><b>{{ oeuvre.nom }}</b>{% endblock %}
+{% block titre %}{{ oeuvre.nom }}{% endblock %}
+{% block infos %}{% if oeuvre.listeSurnoms %}Surnoms : {{ oeuvre.listeSurnoms|join(', ') }}{% endif %}{% endblock %}
+{% block actions %}
+    <a class="ap-btn ap-btn-sombre" href="{{ path('app_' ~ type ~ '_edit', {id: oeuvre.id}) }}">Modifier</a>
+    <a class="ap-btn ap-btn-blanc" href="{{ path('app_card_' ~ type ~ '_editeur_new', {oeuvre: oeuvre.id}) }}"><i class="fa-solid fa-plus"></i>Nouvelle carte</a>
+{% endblock %}
+
+{% block contenu %}
+    <div class="ap-chiffres">
+        <div class="ap-chiffre"><b>{{ nbCartes }}</b><small>carte{{ nbCartes > 1 ? 's' }}</small></div>
+        <div class="ap-chiffre"><b>{{ stats.distribues }} / {{ stats.tirage }}</b><small>exemplaires distribués</small></div>
+        <div class="ap-chiffre"><b>{{ stats.joueurs }}</b><small>joueur{{ stats.joueurs > 1 ? 's' }} en possède{{ stats.joueurs > 1 ? 'nt' }}</small></div>
+        <div class="ap-chiffre"><b>{{ stats.wishlist }}</b><small>en wishlist</small></div>
+    </div>
+
+    <section class="ap-panneau">
+        {% for r in raretes %}
+            {% set cartes = parRarete[r.id] %}
+            {% if cartes or not r.event %}
+                <h3 class="ap-rarete-titre r{{ r.id }}">{{ r.libelle }} <small>{{ cartes|length }} carte{{ cartes|length > 1 ? 's' }}</small></h3>
+                <div class="ap-mini-grille">
+                    {% for carte in cartes %}
+                        <a class="ap-mini r{{ r.id }}" href="{{ path(carte.composee ? 'app_card_' ~ type ~ '_editeur_edit' : 'app_card_' ~ type ~ '_edit', {id: carte.id}) }}" title="Modifier {{ carte.nom }}">
+                            {% if carte.imagePath %}<img src="{{ asset(carte.imagePath) }}" alt="{{ carte.nom }}" loading="lazy">{% else %}<span class="ap-sans-image">{{ carte.nom }}</span>{% endif %}
+                            <span class="nom">{{ carte.nom }}</span>
+                        </a>
+                    {% endfor %}
+                    <a class="ap-mini-ajout" href="{{ path('app_card_' ~ type ~ '_editeur_new', {oeuvre: oeuvre.id, rarete: r.id}) }}"><i class="fa-solid fa-plus"></i>{{ r.libelle|trim('s', 'right') }}</a>
+                </div>
+            {% endif %}
+        {% endfor %}
+    </section>
+{% endblock %}

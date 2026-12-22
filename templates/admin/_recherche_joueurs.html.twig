@@ -1,0 +1,14 @@
+{# Filtre instantané des cartes joueurs (#joueurs .ap-joueur[data-pseudo]) par #joueur-recherche. #}
+<script>
+    (() => {
+        const recherche = document.getElementById('joueur-recherche');
+        const cartes = [...document.querySelectorAll('#joueurs .ap-joueur')];
+        const aucun = document.getElementById('joueurs-aucun');
+        recherche?.addEventListener('input', () => {
+            const q = recherche.value.trim().toLowerCase();
+            let visibles = 0;
+            cartes.forEach(c => { const ok = c.dataset.pseudo.includes(q); c.hidden = !ok; visibles += ok; });
+            aucun.hidden = visibles > 0;
+        });
+    })();
+</script>

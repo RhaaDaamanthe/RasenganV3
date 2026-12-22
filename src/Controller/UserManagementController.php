@@ -6,9 +6,11 @@ use App\Entity\User;
 use App\Entity\UserCardAnime;
 use App\Entity\UserCardFilm;
 use App\Entity\UserCardJeu;
+use App\Enum\CardType;
 use App\Repository\UserRepository;
 use App\Service\BadgeService;
 use App\Service\RechercheTitre;
+use App\Service\StatsAdmin;
 use App\Service\TradeService;
 use App\Service\UserDeletionService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -25,8 +27,16 @@ class UserManagementController extends AbstractController
 {
     // Liste des utilisateurs pour retirer des cartes
     #[Route('/remove-cards', name: 'app_remove_cards_users')]
-    public function removeCardsUsersList(UserRepository $userRepository): Response
+    public function removeCardsUsersList(UserRepository $userRepository, StatsAdmin $statsAdmin): Response
     {
+        // Cartes possédées par joueur, toutes familles confondues.
+        $cartes = [];
+        foreach (CardType::cases() as $type) {
+            foreach ($statsAdmin->joueurs($type) as $id => $stats) {
+                $cartes[$id][$type->value] = $stats['cartes'];
+            }
+        }
+
         $users = $userRepository->createQueryBuilder('u')
             ->orderBy('u.pseudo', 'ASC')
             ->getQuery()
@@ -34,6 +44,7 @@ class UserManagementController extends AbstractController
 
         return $this->render('user_management/remove_cards_users.html.twig', [
             'users' => $users,
+            'cartes' => $cartes,
         ]);
     }
 

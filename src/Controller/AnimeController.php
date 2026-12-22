@@ -3,10 +3,10 @@
 namespace App\Controller;
 
 use App\Entity\Anime;
+use App\Enum\CardType;
 use App\Form\AnimeType;
 use App\Service\CardComposer;
-use App\Service\RechercheTitre;
-use App\Repository\AnimeRepository;
+use App\Service\StatsAdmin;
 use Doctrine\ORM\EntityManagerInterface;
 use Knp\Component\Pager\PaginatorInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -19,29 +19,12 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 final class AnimeController extends AbstractController
 {
+    use OeuvreAdminTrait;
+
     #[Route(name: 'app_anime_index', methods: ['GET'])]
-    public function index(AnimeRepository $animeRepository, PaginatorInterface $paginator, Request $request): Response
+    public function index(Request $request, EntityManagerInterface $entityManager, PaginatorInterface $paginator, StatsAdmin $stats): Response
     {
-        $search = trim($request->query->get('search', ''));
-
-        $qb = $animeRepository->createQueryBuilder('a')
-            ->orderBy('a.nom', 'ASC');
-
-        if ($search !== '') {
-            $qb->andWhere(RechercheTitre::condition('a', 'search'))
-                ->setParameter('search', RechercheTitre::motif($search));
-        }
-
-        $animes = $paginator->paginate(
-            $qb->getQuery(),
-            $request->query->getInt('page', 1),
-            30
-        );
-
-        return $this->render('anime/index.html.twig', [
-            'animes' => $animes,
-            'search' => $search,
-        ]);
+        return $this->listerOeuvres($request, CardType::Anime, AnimeType::class, $entityManager, $paginator, $stats);
     }
 
     #[Route('/new', name: 'app_anime_new', methods: ['GET', 'POST'])]
@@ -66,11 +49,9 @@ final class AnimeController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_anime_show', methods: ['GET'])]
-    public function show(Anime $anime): Response
+    public function show(Anime $anime, EntityManagerInterface $entityManager, StatsAdmin $stats): Response
     {
-        return $this->render('anime/show.html.twig', [
-            'anime' => $anime,
-        ]);
+        return $this->ficherOeuvre(CardType::Anime, $anime, $entityManager, $stats);
     }
 
     #[Route('/{id}/edit', name: 'app_anime_edit', methods: ['GET', 'POST'])]

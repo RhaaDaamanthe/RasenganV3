@@ -1,149 +1,70 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/_page_famille.html.twig' %}
+
+{% set route = 'app_remove_user_cards' %}
+{% set sections = [
+    {cle: 'anime', titre: 'Cartes animé', possessions: userCardAnimes},
+    {cle: 'film', titre: 'Cartes film', possessions: userCardFilms},
+    {cle: 'jeu', titre: 'Cartes jeu vidéo', possessions: userCardJeus},
+] %}
 
 {% block title %}Cartes de {{ user.pseudo }}{% endblock %}
+{% block ariane %}<span>›</span><a href="{{ path('app_remove_cards_users') }}">Retirer des cartes</a><span>›</span><b>{{ user.pseudo }}</b>{% endblock %}
+{% block avatar %}<span class="ap-avatar">{{ user.pseudo|first|upper }}</span>{% endblock %}
+{% block titre %}Retirer des cartes à {{ user.pseudo }}{% endblock %}
+{% block infos %}{{ userCardAnimes|length + userCardFilms|length + userCardJeus|length }} cartes affichées{% endblock %}
+{% block actions %}<a class="ap-btn ap-btn-blanc" href="{{ path('app_remove_cards_users') }}">Changer de joueur</a>{% endblock %}
 
-{% block stylesheets %}
-    {{ parent() }}
-    <link rel="stylesheet" href="{{ asset('css/styles.css') }}" />
-    <link rel="stylesheet" href="{{ asset('css/admin.css') }}" />
-{% endblock %}
-
-{% block body %}
-<main>
-    <div class="admin-container remove-cards-page">
-        <div class="dashboard-hero">
-            <h1>❌ Retirer des cartes à {{ user.pseudo }}</h1>
+{% block contenu %}
+    <form class="ap-panneau ap-filtres" method="get">
+        <label class="ap-recherche ap-champ">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="search" name="search" value="{{ search }}" placeholder="Rechercher une carte ou une œuvre…">
+        </label>
+        {% if selectedSection %}<input type="hidden" name="section" value="{{ selectedSection }}">{% endif %}
+        <div class="ap-pastilles">
+            {% for cle, libelle in {'': 'Toutes', anime: 'Animés', film: 'Films', jeu: 'Jeux vidéo'} %}
+                <a class="ap-pastille {{ selectedSection == cle ? 'actif' }}"
+                   href="{{ path(route, {id: user.id}|merge(search ? {search: search} : {})|merge(cle ? {section: cle} : {})) }}">{{ libelle }}</a>
+            {% endfor %}
         </div>
+    </form>
 
-        <!-- Filtres -->
-        <div class="search-filters-container">
-            <form method="get" action="" class="search-form">
-                <div class="search-input-wrapper">
-                    <input type="text" name="search" placeholder="Rechercher une carte..." value="{{ search }}"/>
-                    <button type="submit" class="search-btn"><i class="fas fa-search"></i></button>
-                </div>
-                <div class="filters">
-                    <div class="filter-group">
-                        <select name="section" onchange="this.form.submit()">
-                            <option value="">Toutes les sections</option>
-                            <option value="anime" {% if selectedSection == 'anime' %}selected{% endif %}>Animés</option>
-                            <option value="film" {% if selectedSection == 'film' %}selected{% endif %}>Films</option>
-                            <option value="jeu" {% if selectedSection == 'jeu' %}selected{% endif %}>Jeux vidéo</option>
-                        </select>
-                    </div>
-                </div>
-            </form>
-        </div>
-
-        <!-- Cartes d'animé -->
-        {% if userCardAnimes is not empty %}
-            <h2 class="section-title">🎴 Cartes d'animé</h2>
-            <div class="card-grid">
-                {% for userCard in userCardAnimes %}
-                    {% set card = userCard.cardAnime %}
-                    <div class="admin-card">
-                        <img src="{{ asset(card.imagePath) }}" alt="{{ card.nom }}" class="card-image">
-                        <div class="card-content">
-                            <h3>{{ card.nom }}</h3>
-                            <p><strong>Quantité:</strong> x{{ userCard.quantity }}</p>
-                            <p><strong>Animé:</strong> {{ card.anime ? card.anime.nom : 'Non lié' }}</p>
+    {% for section in sections %}
+        {% if section.possessions is not empty %}
+            <h2 class="ap-section-titre">{{ section.titre }} <small>{{ section.possessions|length }}</small></h2>
+            <div class="ap-grille">
+                {% for userCard in section.possessions %}
+                    {% set card = attribute(userCard, 'card' ~ section.cle|capitalize) %}
+                    {% set oeuvre = attribute(card, section.cle) %}
+                    <article class="ap-carte r{{ card.rarity ? card.rarity.id : 1 }}">
+                        <div class="ap-carte-visuel">
+                            {% if card.imagePath %}
+                                <img src="{{ asset(card.imagePath) }}" alt="{{ card.nom }}" loading="lazy" data-zoom>
+                            {% else %}
+                                <span class="ap-sans-image">{{ card.nom }}</span>
+                            {% endif %}
+                            <span class="ap-qte-possedee"><span class="ap-tag ap-tag-vert">×{{ userCard.quantity }}</span></span>
                         </div>
-                        <div class="admin-card-actions admin-card-actions-column">
-                            <form method="post">
-                                <input type="hidden" name="_token" value="{{ csrf_token('remove-user-card' ~ user.id) }}">
-                                <input type="hidden" name="user_card_id" value="{{ userCard.id }}">
-                                <input type="hidden" name="type" value="anime">
-                                <input type="hidden" name="action" value="remove_one">
-                                <button type="submit" class="btn btn-warning" onclick="return confirm('Retirer 1 carte ?')">-1 carte</button>
-                            </form>
-                            <form method="post">
-                                <input type="hidden" name="_token" value="{{ csrf_token('remove-user-card' ~ user.id) }}">
-                                <input type="hidden" name="user_card_id" value="{{ userCard.id }}">
-                                <input type="hidden" name="type" value="anime">
-                                <input type="hidden" name="action" value="remove_all">
-                                <button type="submit" class="btn btn-danger" onclick="return confirm('Retirer TOUTES les cartes ?')">Tout retirer</button>
-                            </form>
+                        <h3>{{ card.nom }}</h3>
+                        <p>{{ oeuvre ? oeuvre.nom : '—' }} · {{ card.rarity ? card.rarity.libelle : '—' }}</p>
+                        <div class="ap-retrait">
+                            {% for action, libelle in {remove_one: '−1 carte', remove_all: 'Tout retirer'} %}
+                                <form method="post" onsubmit="return confirm('{{ action == 'remove_one' ? 'Retirer 1 exemplaire' : 'Retirer tous les exemplaires' }} de « {{ card.nom|e('js') }} » ?')">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('remove-user-card' ~ user.id) }}">
+                                    <input type="hidden" name="user_card_id" value="{{ userCard.id }}">
+                                    <input type="hidden" name="type" value="{{ section.cle }}">
+                                    <input type="hidden" name="action" value="{{ action }}">
+                                    <button type="submit" class="ap-btn {{ action == 'remove_one' ? 'ap-btn-doux' : 'ap-btn-danger' }}">{{ libelle }}</button>
+                                </form>
+                            {% endfor %}
                         </div>
-                    </div>
+                    </article>
                 {% endfor %}
             </div>
         {% endif %}
+    {% endfor %}
 
-        <!-- Cartes de film -->
-        {% if userCardFilms is not empty %}
-            <h2 class="section-title">🎬 Cartes de film</h2>
-            <div class="card-grid">
-                {% for userCard in userCardFilms %}
-                    {% set card = userCard.cardFilm %}
-                    <div class="admin-card">
-                        <img src="{{ asset(card.imagePath) }}" alt="{{ card.nom }}" class="card-image">
-                        <div class="card-content">
-                            <h3>{{ card.nom }}</h3>
-                            <p><strong>Quantité:</strong> x{{ userCard.quantity }}</p>
-                            <p><strong>Film:</strong> {{ card.film ? card.film.nom : 'Non lié' }}</p>
-                        </div>
-                        <div class="admin-card-actions admin-card-actions-column">
-                            <form method="post">
-                                <input type="hidden" name="_token" value="{{ csrf_token('remove-user-card' ~ user.id) }}">
-                                <input type="hidden" name="user_card_id" value="{{ userCard.id }}">
-                                <input type="hidden" name="type" value="film">
-                                <input type="hidden" name="action" value="remove_one">
-                                <button type="submit" class="btn btn-warning" onclick="return confirm('Retirer 1 carte ?')">-1 carte</button>
-                            </form>
-                            <form method="post">
-                                <input type="hidden" name="_token" value="{{ csrf_token('remove-user-card' ~ user.id) }}">
-                                <input type="hidden" name="user_card_id" value="{{ userCard.id }}">
-                                <input type="hidden" name="type" value="film">
-                                <input type="hidden" name="action" value="remove_all">
-                                <button type="submit" class="btn btn-danger" onclick="return confirm('Retirer TOUTES les cartes ?')">Tout retirer</button>
-                            </form>
-                        </div>
-                    </div>
-                {% endfor %}
-            </div>
-        {% endif %}
-
-        <!-- Cartes de jeu vidéo -->
-        {% if userCardJeus is not empty %}
-            <h2 class="section-title">🎮 Cartes de jeu vidéo</h2>
-            <div class="card-grid">
-                {% for userCard in userCardJeus %}
-                    {% set card = userCard.cardJeu %}
-                    <div class="admin-card">
-                        <img src="{{ asset(card.imagePath) }}" alt="{{ card.nom }}" class="card-image">
-                        <div class="card-content">
-                            <h3>{{ card.nom }}</h3>
-                            <p><strong>Quantité:</strong> x{{ userCard.quantity }}</p>
-                            <p><strong>Jeu vidéo:</strong> {{ card.jeu ? card.jeu.nom : 'Non lié' }}</p>
-                        </div>
-                        <div class="admin-card-actions admin-card-actions-column">
-                            <form method="post">
-                                <input type="hidden" name="_token" value="{{ csrf_token('remove-user-card' ~ user.id) }}">
-                                <input type="hidden" name="user_card_id" value="{{ userCard.id }}">
-                                <input type="hidden" name="type" value="jeu">
-                                <input type="hidden" name="action" value="remove_one">
-                                <button type="submit" class="btn btn-warning" onclick="return confirm('Retirer 1 carte ?')">-1 carte</button>
-                            </form>
-                            <form method="post">
-                                <input type="hidden" name="_token" value="{{ csrf_token('remove-user-card' ~ user.id) }}">
-                                <input type="hidden" name="user_card_id" value="{{ userCard.id }}">
-                                <input type="hidden" name="type" value="jeu">
-                                <input type="hidden" name="action" value="remove_all">
-                                <button type="submit" class="btn btn-danger" onclick="return confirm('Retirer TOUTES les cartes ?')">Tout retirer</button>
-                            </form>
-                        </div>
-                    </div>
-                {% endfor %}
-            </div>
-        {% endif %}
-
-        {% if userCardAnimes is empty and userCardFilms is empty and userCardJeus is empty %}
-            <p style="text-align: center; margin: 50px 0;">{{ user.pseudo }} n'a aucune carte.</p>
-        {% endif %}
-
-        <div class="media-list-page-footer">
-            <a href="{{ path('app_admin') }}" class="btn btn-secondary">← Retour au tableau de bord</a>
-        </div>
-    </div>
-</main>
+    {% if userCardAnimes is empty and userCardFilms is empty and userCardJeus is empty %}
+        <p class="ap-vide">{{ search ? 'Aucune carte ne correspond.' : user.pseudo ~ ' n\'a aucune carte.' }}</p>
+    {% endif %}
 {% endblock %}

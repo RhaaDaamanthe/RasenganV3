@@ -1,143 +1,86 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/_page_famille.html.twig' %}
 
-{% block title %}Attribuer des cartes à {{ user.pseudo }}{% endblock %}
+{% set f = famille_admin(type) %}
+{% set route = app.request.attributes.get('_route') %}
+{% set params = {search: search ?: null, filtre: filtre, rarete: rarete}|filter(v => v is not null) %}
 
-{% block stylesheets %}
-    {{ parent() }}
-    <link rel="stylesheet" href="{{ asset('css/styles.css') }}" />
-    <link rel="stylesheet" href="{{ asset('css/admin.css') }}" />
-    <style>
-        .card-assignment-form {
-            padding: 12px 15px;
-        }
+{% block title %}Attribuer à {{ user.pseudo }}{% endblock %}
+{% block ariane %}<span>›</span><a href="{{ path('app_assign_' ~ type ~ '_users') }}">Attribuer des cartes</a><span>›</span><b>{{ user.pseudo }}</b>{% endblock %}
+{% block avatar %}<span class="ap-avatar">{{ user.pseudo|first|upper }}</span>{% endblock %}
+{% block titre %}Attribuer à {{ user.pseudo }}{% endblock %}
+{% block infos %}{{ possedees|length }} carte{{ possedees|length > 1 ? 's' }} {{ f.oeuvre }} possédée{{ possedees|length > 1 ? 's' }} · {{ wishlist|length }} en wishlist{% endblock %}
+{% block actions %}<a class="ap-btn ap-btn-blanc" href="{{ path('app_assign_' ~ type ~ '_users') }}">Changer de joueur</a>{% endblock %}
 
-        .quantity-input {
-            width: 70px;
-            padding: 7px 8px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            margin-right: 8px;
-            font-size: 0.9rem;
-        }
-
-        .assign-btn {
-            padding: 8px 16px;
-            background: #ff8c00;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            font-weight: 600;
-            font-size: 0.85rem;
-            cursor: pointer;
-            transition: background-color 0.2s ease;
-        }
-
-        .assign-btn:hover {
-            background: #e07b00;
-        }
-    </style>
-{% endblock %}
-
-{% block body %}
-<main>
-    <div class="admin-container assign-cards-page">
-        <div class="dashboard-hero">
-            <h1>🎁 Attribuer des cartes {{ { anime: 'd\'animé', film: 'de film', jeu: 'de jeu vidéo' }[type] }} à {{ user.pseudo }}</h1>
+{% block contenu %}
+    <form class="ap-panneau ap-filtres" method="get">
+        <div class="ap-ligne">
+            <label class="ap-recherche ap-champ" style="flex-grow: 3">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="search" name="search" value="{{ search }}" placeholder="Rechercher une carte ou un {{ f.oeuvre }}…">
+            </label>
+            <select name="rarete" class="ap-champ" onchange="this.form.submit()">
+                <option value="">Toutes les raretés</option>
+                {% for r in raretes %}<option value="{{ r.id }}" {{ r.id == rarete ? 'selected' }}>{{ r.libelle }}</option>{% endfor %}
+            </select>
+            {% if filtre %}<input type="hidden" name="filtre" value="{{ filtre }}">{% endif %}
         </div>
-
-        <!-- Barre de recherche -->
-        <div class="search-filters-container">
-            <form method="get" action="" class="search-form">
-                <div class="search-input-wrapper">
-                    <input
-                        type="text"
-                        name="search"
-                        id="searchbar"
-                        placeholder="Rechercher une carte..."
-                        value="{{ search }}"
-                    />
-                    <button type="submit" class="search-btn">
-                        <i class="fas fa-search"></i>
-                    </button>
-                </div>
-            </form>
-        </div>
-
-        <!-- Pagination haut -->
-        {% if totalPages > 1 %}
-            <div class="pagination pagination-top">
-                {% if currentPage > 1 %}
-                    <a href="?page={{ currentPage - 1 }}{% if search %}&search={{ search }}{% endif %}" class="pagination-btn prev">← Précédent</a>
-                {% endif %}
-
-                <div class="pagination-numbers">
-                    {% for i in 1..totalPages %}
-                        {% if i == 1 or i == totalPages or (i >= currentPage - 2 and i <= currentPage + 2) %}
-                            <a href="?page={{ i }}{% if search %}&search={{ search }}{% endif %}" 
-                               class="page-number {% if i == currentPage %}active{% endif %}">
-                                {{ i }}
-                            </a>
-                        {% elseif i == currentPage - 3 or i == currentPage + 3 %}
-                            <span class="pagination-dots">...</span>
-                        {% endif %}
-                    {% endfor %}
-                </div>
-
-                {% if currentPage < totalPages %}
-                    <a href="?page={{ currentPage + 1 }}{% if search %}&search={{ search }}{% endif %}" class="pagination-btn next">Suivant →</a>
-                {% endif %}
-            </div>
-        {% endif %}
-
-        <!-- Grille de cartes -->
-        <div class="card-grid">
-            {% for card in cards %}
-                <div class="admin-card">
-                    {% if card.imagePath %}
-                        <img src="{{ asset(card.imagePath) }}" alt="{{ card.nom }}" class="card-image">
-                    {% endif %}
-
-                    <form method="post" class="card-assignment-form">
-                        <input type="hidden" name="_token" value="{{ csrf_token('assign-card' ~ user.id) }}">
-                        <input type="hidden" name="card_id" value="{{ card.id }}">
-                        <input type="number" name="quantity" value="1" min="1" max="999" class="quantity-input">
-                        <button type="submit" class="assign-btn">✓ Attribuer</button>
-                    </form>
-                </div>
-            {% else %}
-                <p>Aucune carte trouvée.</p>
+        <div class="ap-pastilles">
+            {% for cle, libelle in {'': 'Toutes', nouvelles: 'Pas encore possédées', wishlist: 'Dans sa wishlist', stock: 'En stock seulement'} %}
+                <a class="ap-pastille {{ (filtre ?? '') == cle ? 'actif' }}"
+                   href="{{ path(route, app.request.attributes.get('_route_params')|merge(params|filter((v, k) => k != 'filtre'))|merge(cle ? {filtre: cle} : {})) }}">{{ libelle }}</a>
             {% endfor %}
         </div>
+    </form>
 
-        <!-- Pagination bas -->
-        {% if totalPages > 1 %}
-            <div class="pagination pagination-bottom">
-                {% if currentPage > 1 %}
-                    <a href="?page={{ currentPage - 1 }}{% if search %}&search={{ search }}{% endif %}" class="pagination-btn prev">← Précédent</a>
-                {% endif %}
-
-                <div class="pagination-numbers">
-                    {% for i in 1..totalPages %}
-                        {% if i == 1 or i == totalPages or (i >= currentPage - 2 and i <= currentPage + 2) %}
-                            <a href="?page={{ i }}{% if search %}&search={{ search }}{% endif %}" 
-                               class="page-number {% if i == currentPage %}active{% endif %}">
-                                {{ i }}
-                            </a>
-                        {% elseif i == currentPage - 3 or i == currentPage + 3 %}
-                            <span class="pagination-dots">...</span>
-                        {% endif %}
-                    {% endfor %}
+    <div class="ap-grille">
+        {% for card in cards %}
+            {% set restant = card.quantity - (distribuees[card.id] ?? 0) %}
+            {% set oeuvre = attribute(card, type) %}
+            <article class="ap-carte r{{ card.rarity ? card.rarity.id : 1 }} {{ restant <= 0 ? 'estompee' }}">
+                <div class="ap-carte-visuel">
+                    {% if card.imagePath %}
+                        <img src="{{ asset(card.imagePath) }}" alt="{{ card.nom }}" loading="lazy" data-zoom>
+                    {% else %}
+                        <span class="ap-sans-image">{{ card.nom }}</span>
+                    {% endif %}
+                    {% if possedees[card.id] is defined %}<span class="ap-carte-coin"><span class="ap-tag ap-tag-vert">Possédée ×{{ possedees[card.id] }}</span></span>{% endif %}
+                    {% if wishlist[card.id] is defined %}<span class="ap-carte-coin ap-carte-coin-d"><span class="ap-tag" style="background:#be185d;color:#fff">Wishlist</span></span>{% endif %}
                 </div>
-
-                {% if currentPage < totalPages %}
-                    <a href="?page={{ currentPage + 1 }}{% if search %}&search={{ search }}{% endif %}" class="pagination-btn next">Suivant →</a>
+                <h3>{{ card.nom }}</h3>
+                <p>{{ oeuvre ? oeuvre.nom : '—' }} · {{ card.rarity ? card.rarity.libelle : '—' }}</p>
+                <p>Stock restant : <b>{{ max(0, restant) }}</b></p>
+                {% if restant > 0 %}
+                    <form method="post" class="ap-qte">
+                        <input type="hidden" name="_token" value="{{ csrf_token('assign-card' ~ user.id) }}">
+                        <input type="hidden" name="card_id" value="{{ card.id }}">
+                        <span class="ap-qte-champ">
+                            <button type="button" data-pas="-1" aria-label="Moins">−</button>
+                            <input type="number" name="quantity" value="1" min="1" max="{{ restant }}" aria-label="Quantité">
+                            <button type="button" data-pas="1" aria-label="Plus">+</button>
+                        </span>
+                        <button type="submit" class="ap-btn">Attribuer</button>
+                    </form>
+                {% else %}
+                    <p class="ap-epuise">Stock épuisé</p>
                 {% endif %}
-            </div>
-        {% endif %}
-
-        <div class="media-list-page-footer">
-            <a href="{{ path({ anime: 'app_assign_anime_users', film: 'app_assign_film_users', jeu: 'app_assign_jeu_users' }[type]) }}" class="btn btn-secondary">← Retour à la liste des joueurs</a>
-        </div>
+            </article>
+        {% else %}
+            <p class="ap-vide" style="grid-column: 1 / -1">Aucune carte trouvée.</p>
+        {% endfor %}
     </div>
-</main>
+
+    {% include 'admin/_pagination.html.twig' with {page: currentPage, pages: totalPages, params: params} %}
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        document.querySelectorAll('.ap-qte-champ').forEach(champ => {
+            const input = champ.querySelector('input');
+            champ.querySelectorAll('[data-pas]').forEach(b => b.addEventListener('click', () => {
+                const v = Math.min(Math.max((parseInt(input.value, 10) || 1) + parseInt(b.dataset.pas, 10), 1), parseInt(input.max, 10) || 999);
+                input.value = v;
+            }));
+        });
+    </script>
 {% endblock %}
