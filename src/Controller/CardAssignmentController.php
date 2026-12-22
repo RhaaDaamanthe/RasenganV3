@@ -2,12 +2,15 @@
 
 namespace App\Controller;
 
+use App\Entity\Rarities;
 use App\Entity\User;
 use App\Enum\CardType;
+use App\Enum\SourceObtention;
 use App\Exception\StockEpuiseException;
 use App\Repository\UserRepository;
 use App\Service\CardAttributionService;
 use App\Service\RechercheTitre;
+use App\Service\StatsAdmin;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,6 +25,7 @@ class CardAssignmentController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly CardAttributionService $cardAttributionService,
+        private readonly StatsAdmin $statsAdmin,
     ) {
     }
 
@@ -74,9 +78,11 @@ class CardAssignmentController extends AbstractController
             ->getQuery()
             ->getResult();
 
-        return $this->render('card_assignment/users_list.html.twig', [
+        return $this->render('admin/choix_joueur.html.twig', [
             'users' => $users,
             'type' => $type->value,
+            'stats' => $this->statsAdmin->joueurs($type),
+            'mode' => 'attribution',
         ]);
     }
 
@@ -89,9 +95,14 @@ class CardAssignmentController extends AbstractController
             return $this->redirect($request->getRequestUri());
         }
 
-        $search = $request->query->get('search', '');
-        $page = max(1, $request->query->getInt('page', 1));
-        $limit = 50;
+        $search = trim((string) $request->query->get('search', ''));
+        $filtre = in_array($request->query->get('filtre'), ['nouvelles', 'wishlist', 'stock'], true) ? $request->query->get('filtre') : null;
+        $rarete = $request->query->getInt('rarete') ?: null;
+        $limit = 30;
+
+        $possession = sprintf('SELECT %%s FROM %s %%s WHERE %%s.%s = c', $type->userCardClass(), $type->cardProperty());
+        $distribuees = sprintf($possession, 'COALESCE(SUM(ud.quantity), 0)', 'ud', 'ud');
+        $possedee = sprintf($possession, 'up.id', 'up', 'up') . ' AND up.user = :user AND up.quantity > 0';
 
         // Cartes de la famille, avec recherche sur le nom de la carte ou de l'œuvre
         $qb = $this->entityManager->getRepository($type->cardClass())
@@ -99,27 +110,54 @@ class CardAssignmentController extends AbstractController
             ->leftJoin('c.' . $type->titleProperty(), 't')
             ->leftJoin('c.rarity', 'r');
 
-        if (!empty($search)) {
+        if ($search !== '') {
             $qb->andWhere('LOWER(c.nom) LIKE :search OR ' . RechercheTitre::condition('t', 'search'))
                ->setParameter('search', RechercheTitre::motif($search));
         }
+        if ($rarete) {
+            $qb->andWhere('r.id = :rarete')->setParameter('rarete', $rarete);
+        }
+        match ($filtre) {
+            'nouvelles' => $qb->andWhere("NOT EXISTS ($possedee)")->setParameter('user', $user),
+            'wishlist' => $qb->andWhere(':user MEMBER OF c.wishlistedByUsers')->setParameter('user', $user),
+            'stock' => $qb->andWhere("c.quantity > ($distribuees)"),
+            default => null,
+        };
 
-        $totalCards = (clone $qb)->select('count(c.id)')->getQuery()->getSingleScalarResult();
+        $totalCards = (int) (clone $qb)->select('count(c.id)')->getQuery()->getSingleScalarResult();
+        $totalPages = max(1, (int) ceil($totalCards / $limit));
+        $page = min(max(1, $request->query->getInt('page', 1)), $totalPages);
 
-        $cards = $qb->orderBy('r.id', 'DESC')
+        $cards = $qb->addSelect('t')
+            ->orderBy('r.id', 'DESC')
             ->addOrderBy('c.id', 'ASC')
             ->setFirstResult(($page - 1) * $limit)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
 
+        // Possessions et wishlist du joueur dans la famille.
+        $possedees = [];
+        foreach ($type->userCardsOf($user) as $userCard) {
+            if ($userCard->getQuantity() > 0) {
+                $possedees[$type->cardOf($userCard)->getId()] = $userCard->getQuantity();
+            }
+        }
+        $wishlist = array_flip(array_map(fn ($c) => $c->getId(), $type->wishlistOf($user)->toArray()));
+
         return $this->render('card_assignment/assign_cards.html.twig', [
             'user' => $user,
             'cards' => $cards,
             'type' => $type->value,
             'search' => $search,
+            'filtre' => $filtre,
+            'rarete' => $rarete,
+            'raretes' => $this->entityManager->getRepository(Rarities::class)->findBy([], ['id' => 'ASC']),
+            'possedees' => $possedees,
+            'wishlist' => $wishlist,
+            'distribuees' => $this->statsAdmin->distribuees($type),
             'currentPage' => $page,
-            'totalPages' => ceil($totalCards / $limit),
+            'totalPages' => $totalPages,
         ]);
     }
 
@@ -143,7 +181,7 @@ class CardAssignmentController extends AbstractController
         }
 
         try {
-            $this->cardAttributionService->attribuer($user, $card, $quantity);
+            $this->cardAttributionService->attribuer($user, $card, $quantity, source: SourceObtention::Manuel);
             $this->addFlash('success', "✅ {$quantity}x {$card->getNom()} attribuée(s) à {$user->getPseudo()} !");
         } catch (StockEpuiseException $e) {
             $this->addFlash('error', "❌ Stock insuffisant pour {$card->getNom()} : {$e->getRestant()} exemplaire(s) restant(s).");

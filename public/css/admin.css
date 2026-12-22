@@ -1693,3 +1693,67 @@ body:has(.adm-accueil) {
     .adm-communs { grid-template-columns: 1fr; }
     .adm-zone { padding: 14px; }
 }
+
+/* ---------- Récap annuel (admin) ---------- */
+.rcp { padding-bottom: 40px; }
+.rcp-choix { display: flex; justify-content: center; gap: 10px; margin-bottom: 18px; }
+.rcp-choix select {
+    padding: 8px 12px; border: 1px solid #e5e7eb; border-radius: 10px;
+    background: #fff; font: inherit; cursor: pointer;
+}
+.rcp-bloc { margin-bottom: 18px; }
+.rcp-bloc h2 { margin: 0 0 14px; color: #5a1020; font-size: 1.3rem; }
+.rcp-bloc h3 { margin: 20px 0 10px; color: #5a1020; font-size: 1rem; }
+
+.rcp-chiffres { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.rcp-chiffre {
+    --c: #475569;
+    background: #fff; border-radius: 12px; padding: 10px 12px;
+    border-top: 4px solid var(--c);
+}
+.rcp-chiffre b { display: block; font-size: 1.5rem; color: var(--c); }
+.rcp-chiffre small { color: #6b7280; font-size: .78rem; }
+.rcp-chiffre.rcp-gros { --c: #800020; }
+
+.rcp-raretes { display: grid; gap: 6px; margin-top: 14px; background: #fff; border-radius: 12px; padding: 12px 14px; }
+.rcp-rarete { display: grid; grid-template-columns: 110px 1fr 50px; align-items: center; gap: 10px; font-size: .9rem; }
+.rcp-rarete b { text-align: right; }
+.rcp-barre { height: 10px; background: #f1f5f9; border-radius: 6px; overflow: hidden; }
+.rcp-barre i { display: block; height: 100%; background: var(--r); border-radius: 6px; }
+.rcp-r1 { --r: #9ca3af; } .rcp-r2 { --r: #3b82f6; } .rcp-r3 { --r: #a855f7; }
+.rcp-r4 { --r: #f59e0b; } .rcp-r5 { --r: #ef4444; } .rcp-r6 { --r: #10b981; }
+
+.rcp-faits {
+    list-style: none; margin: 14px 0 0; padding: 0;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+}
+.rcp-faits li { background: #fff; border-radius: 10px; padding: 8px 12px; font-size: .9rem; }
+.rcp-faits li span { display: block; color: #6b7280; font-size: .78rem; }
+
+.rcp-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.rcp-extremes { display: flex; gap: 12px; }
+.rcp-extremes figure { margin: 0; text-align: center; width: 120px; }
+.rcp-extremes img { width: 100%; border-radius: 8px; cursor: zoom-in; }
+.rcp-extremes figcaption { font-size: .85rem; font-weight: 600; }
+.rcp-extremes small, .rcp-badges small { display: block; color: #6b7280; font-weight: 400; font-size: .75rem; }
+
+.rcp-badges { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rcp-badges li { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 10px; padding: 6px 10px; font-size: .9rem; }
+.rcp-badges small { margin-left: auto; }
+.rcp-gagne i { color: #10b981; } .rcp-perdu i { color: #ef4444; }
+
+.rcp-vide { color: #6b7280; font-size: .9rem; margin: 0; }
+
+.rcp-liste { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; font-size: .88rem; }
+.rcp-liste td { padding: 7px 12px; border-bottom: 1px solid #f1f5f9; }
+.rcp-liste tr:last-child td { border-bottom: 0; }
+.rcp-liste td:first-child { color: #6b7280; white-space: nowrap; }
+.rcp-liste td[class^="rcp-r"] b { border-left: 3px solid var(--r); padding-left: 8px; }
+.rcp-liste small { color: #6b7280; }
+.rcp-source { padding: 2px 8px; border-radius: 999px; font-size: .75rem; background: #f1f5f9; }
+.rcp-echange { background: #e0f2fe; } .rcp-mythique { background: #fee2e2; }
+
+@media (max-width: 860px) {
+    .rcp-chiffres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .rcp-deux, .rcp-faits { grid-template-columns: 1fr; }
+}

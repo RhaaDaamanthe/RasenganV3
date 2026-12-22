@@ -8,10 +8,12 @@ use App\Entity\CardJeu;
 use App\Entity\Rarities;
 use App\Entity\User;
 use App\Enum\CardType;
+use App\Enum\SourceObtention;
 use App\Exception\CarteDejaPossedeeException;
 use App\Exception\StockEpuiseException;
 use App\Repository\UserRepository;
 use App\Service\CardAttributionService;
+use App\Service\StatsAdmin;
 use App\Service\WheelOdds;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -32,6 +34,7 @@ class WheelController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly WheelOdds $wheelOdds,
+        private readonly StatsAdmin $statsAdmin,
     ) {
     }
 
@@ -194,7 +197,12 @@ class WheelController extends AbstractController
     {
         $users = $userRepository->createQueryBuilder('u')->orderBy('u.pseudo', 'ASC')->getQuery()->getResult();
 
-        return $this->render('wheel/users.html.twig', ['users' => $users, 'type' => $type->value]);
+        return $this->render('admin/choix_joueur.html.twig', [
+            'users' => $users,
+            'type' => $type->value,
+            'stats' => $this->statsAdmin->joueurs($type),
+            'mode' => 'roue',
+        ]);
     }
 
     private function renderSpinPage(User $user, CardType $type): Response
@@ -216,6 +224,7 @@ class WheelController extends AbstractController
             'rarities333' => $this->getEligibleRaritiesAsArray(WheelOdds::RARITY_WEIGHTS_333),
             'titles' => $titles,
             'maxTirages' => self::MAX_TIRAGES,
+            'stats' => $this->statsAdmin->joueurs($type),
         ]);
     }
 
@@ -263,7 +272,7 @@ class WheelController extends AbstractController
         }
 
         try {
-            $cardAttributionService->attribuer($user, $card, unParJoueur: true);
+            $cardAttributionService->attribuer($user, $card, unParJoueur: true, source: SourceObtention::Roue);
         } catch (StockEpuiseException) {
             return $this->json(['success' => false, 'message' => 'Cette carte est maintenant en rupture de stock.']);
         } catch (CarteDejaPossedeeException) {

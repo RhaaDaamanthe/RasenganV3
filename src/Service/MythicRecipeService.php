@@ -10,6 +10,7 @@ use App\Entity\CardJeu;
 use App\Entity\CardJeuRequirement;
 use App\Entity\User;
 use App\Enum\CardType;
+use App\Enum\SourceObtention;
 use App\Exception\CarteDejaPossedeeException;
 use App\Exception\DeblocageImpossibleException;
 use App\Exception\StockEpuiseException;
@@ -148,7 +149,7 @@ class MythicRecipeService
         }
 
         try {
-            $this->cardAttributionService->attribuer($user, $card, 1, unParJoueur: true, notifierDiscord: false);
+            $this->cardAttributionService->attribuer($user, $card, 1, unParJoueur: true, notifierDiscord: false, source: SourceObtention::Mythique);
         } catch (CarteDejaPossedeeException) {
             throw new DeblocageImpossibleException('Vous possédez déjà cette carte.');
         } catch (StockEpuiseException) {

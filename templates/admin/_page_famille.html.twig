@@ -1,0 +1,46 @@
+{#
+    Gabarit des pages d'administration. Variables : type (anime / film / jeu ; absent pour
+    une page commune aux familles : couleur bordeaux, pas de famille dans le fil d'Ariane).
+    Blocs : ariane (après « Administration › Famille »), avatar, titre, infos, actions,
+    familles_route (motif de route avec %s pour le sélecteur de famille, vide = pas de
+    sélecteur), contenu.
+#}
+{% extends 'base.html.twig' %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('css/styles.css') }}" />
+    <link rel="stylesheet" href="{{ asset('css/admin.css') }}" />
+    <link rel="stylesheet" href="{{ asset('css/admin_pages.css') }}" />
+{% endblock %}
+
+{% block body %}
+{% set type = type|default(null) %}
+<main class="ap ap-{{ type ?: 'commun' }}">
+    <nav class="ap-ariane">
+        <a href="{{ path('app_admin') }}">Administration</a>{% if type %}<span>›</span>{{ famille_admin(type).nom }}{% endif %}{% block ariane %}{% endblock %}
+    </nav>
+
+    <header class="ap-entete">
+        {% block avatar %}{% endblock %}
+        <div class="ap-entete-texte">
+            <h1>{% block titre %}{% endblock %}</h1>
+            {% set infos %}{% block infos %}{% endblock %}{% endset %}
+            {% if infos|trim %}<p>{{ infos }}</p>{% endif %}
+        </div>
+        <div class="ap-entete-actions">
+            {% block actions %}{% endblock %}
+            {% set motif %}{% block familles_route %}{% endblock %}{% endset %}
+            {% if motif|trim %}
+                <nav class="ap-familles">
+                    {% for t in familles_admin() %}
+                        <a href="{{ path(motif|trim|replace({'%s': t})) }}" class="{{ t == type ? 'actif' }}">{{ famille_admin(t).nom }}</a>
+                    {% endfor %}
+                </nav>
+            {% endif %}
+        </div>
+    </header>
+
+    {% block contenu %}{% endblock %}
+</main>
+{% endblock %}

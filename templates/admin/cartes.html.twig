@@ -1,0 +1,99 @@
+{#
+    Liste des cartes d'une famille (CardController::index), commune aux trois familles.
+#}
+{% extends 'admin/_page_famille.html.twig' %}
+
+{% set f = famille_admin(type) %}
+{% set route = 'app_card_' ~ type ~ '_index' %}
+{# Paramètres conservés d'un lien de filtre à l'autre (page remise à 1). #}
+{% set params = {q: filtres.q ?: null, oeuvre: filtres.oeuvre, origine: filtres.origine, rarete: filtres.rarete, epuise: filtres.epuise ? 1 : null}|filter(v => v is not null) %}
+
+{% block title %}Cartes {{ f.oeuvre }}{% endblock %}
+{% block ariane %}<span>›</span><b>Cartes</b>{% endblock %}
+{% block titre %}Cartes {{ f.oeuvre }}{% endblock %}
+{% block infos %}{{ totalCartes }} cartes · {{ totalOeuvres }} {{ f.oeuvres }}{% endblock %}
+{% block familles_route %}app_card_%s_index{% endblock %}
+{% block actions %}
+    <a class="ap-btn ap-btn-sombre" href="{{ path('app_card_' ~ type ~ '_new') }}" title="Importer une carte déjà montée"><i class="fa-solid fa-upload"></i>Importer</a>
+    <a class="ap-btn ap-btn-blanc" href="{{ path('app_card_' ~ type ~ '_editeur_new') }}"><i class="fa-solid fa-plus"></i>Créer une carte</a>
+{% endblock %}
+
+{% block contenu %}
+    <form class="ap-panneau ap-filtres" method="get" action="{{ path(route) }}" id="filtres-cartes">
+        <div class="ap-ligne">
+            <label class="ap-recherche ap-champ" style="flex-grow: 2">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="search" name="q" value="{{ filtres.q }}" placeholder="Nom, description ou {{ f.oeuvre }}…">
+            </label>
+            <select name="oeuvre" class="ap-champ" data-auto>
+                <option value="">Tous les {{ f.oeuvres }}</option>
+                {% for o in oeuvres %}<option value="{{ o.id }}" {{ o.id == filtres.oeuvre ? 'selected' }}>{{ o.nom }}</option>{% endfor %}
+            </select>
+            <select name="origine" class="ap-champ" data-auto>
+                <option value="">Éditeur + montées</option>
+                <option value="editeur" {{ filtres.origine == 'editeur' ? 'selected' }}>Créées avec l'éditeur</option>
+                <option value="montee" {{ filtres.origine == 'montee' ? 'selected' }}>Montées à la main</option>
+            </select>
+            {% if filtres.rarete %}<input type="hidden" name="rarete" value="{{ filtres.rarete }}">{% endif %}
+            {% if filtres.epuise %}<input type="hidden" name="epuise" value="1">{% endif %}
+        </div>
+        <div class="ap-ligne">
+            <div class="ap-pastilles">
+                <a class="ap-pastille {{ not filtres.rarete ? 'actif' }}" href="{{ path(route, params|filter((v, k) => k != 'rarete')) }}">Toutes <small>{{ parRarete|reduce((t, n) => t + n, 0) }}</small></a>
+                {% for r in raretes %}
+                    <a class="ap-pastille {{ filtres.rarete == r.id ? 'actif' }}" href="{{ path(route, params|merge({rarete: r.id})) }}">{{ r.libelle }} <small>{{ parRarete[r.id] ?? 0 }}</small></a>
+                {% endfor %}
+            </div>
+            <span class="ap-espace"></span>
+            <a class="ap-pastille {{ filtres.epuise ? 'actif' }}"
+               href="{{ path(route, filtres.epuise ? params|filter((v, k) => k != 'epuise') : params|merge({epuise: 1})) }}">Stock épuisé <small>{{ epuises }}</small></a>
+        </div>
+    </form>
+
+    <div class="ap-grille">
+        {% for carte in cartes %}
+            {% set oeuvre = attribute(carte, type) %}
+            {% set donnees = distribuees[carte.id] ?? 0 %}
+            {% set rid = carte.rarity ? carte.rarity.id : 1 %}
+            <article class="ap-carte r{{ rid }}">
+                <div class="ap-carte-visuel">
+                    {% if carte.imagePath %}
+                        <img src="{{ asset(carte.imagePath) }}" alt="{{ carte.nom }}" loading="lazy" data-zoom>
+                    {% else %}
+                        <span class="ap-sans-image">{{ carte.nom }}</span>
+                    {% endif %}
+                </div>
+                <h3>{{ carte.nom }}</h3>
+                <p>{{ oeuvre ? oeuvre.nom : 'Sans ' ~ f.oeuvre }}{% if carte.evenement %} · {{ carte.evenement }}{% endif %}</p>
+                <div class="ap-carte-ligne">
+                    <span><span class="ap-tag">{{ carte.rarity ? carte.rarity.libelle : '—' }}</span>{% if carte.numero %} <span class="ap-num">N° {{ '%03d'|format(carte.numero) }}</span>{% endif %}</span>
+                    <span>{{ donnees }} / {{ carte.quantity }} distribuées</span>
+                </div>
+                <div class="ap-jauge"><i style="width: {{ carte.quantity ? min(100, donnees * 100 / carte.quantity) : 0 }}%"></i></div>
+                <div class="ap-carte-actions">
+                    {% if carte.composee %}
+                        <a class="ap-ico" href="{{ path('app_card_' ~ type ~ '_editeur_edit', {id: carte.id}) }}" title="Modifier"><i class="fa-solid fa-pen"></i></a>
+                    {% else %}
+                        <a class="ap-ico" href="{{ path('app_card_' ~ type ~ '_edit', {id: carte.id}) }}" title="Modifier"><i class="fa-solid fa-pen"></i></a>
+                        <a class="ap-ico" href="{{ path('app_card_' ~ type ~ '_editeur_edit', {id: carte.id}) }}" title="Passer à l'éditeur"><i class="fa-solid fa-wand-magic-sparkles"></i></a>
+                    {% endif %}
+                    <form class="ap-ico-form" method="post" action="{{ path('app_card_' ~ type ~ '_delete', {id: carte.id}) }}" onsubmit="return confirm('Supprimer la carte « {{ carte.nom|e('js') }} » ?');">
+                        <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ carte.id) }}">
+                        <button type="submit" class="ap-ico ap-ico-danger" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
+                    </form>
+                </div>
+            </article>
+        {% else %}
+            <p class="ap-vide" style="grid-column: 1 / -1">Aucune carte ne correspond.</p>
+        {% endfor %}
+    </div>
+
+    {% include 'admin/_pagination.html.twig' with {page: page, pages: pages, params: params} %}
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        document.querySelectorAll('#filtres-cartes [data-auto]').forEach(s => s.addEventListener('change', () => s.form.submit()));
+    </script>
+{% endblock %}

@@ -1,0 +1,12 @@
+{# Durée relative d'une date passée (« aujourd'hui », « hier », « il y a 3 j »...). Variable : date (nullable). #}
+{%- if date is null -%}jamais
+{%- else -%}
+    {%- set jours = ((('today'|date('U')) - (date|date('Y-m-d')|date('U'))) / 86400)|round -%}
+    {%- if jours <= 0 -%}aujourd'hui
+    {%- elseif jours == 1 -%}hier
+    {%- elseif jours < 14 -%}il y a {{ jours }} j
+    {%- elseif jours < 60 -%}il y a {{ (jours / 7)|round(0, 'floor') }} sem.
+    {%- elseif jours < 365 -%}il y a {{ (jours / 30)|round(0, 'floor') }} mois
+    {%- else -%}il y a {{ (jours / 365)|round(0, 'floor') }} an{{ jours >= 730 ? 's' }}
+    {%- endif -%}
+{%- endif -%}

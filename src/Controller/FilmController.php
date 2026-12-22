@@ -3,10 +3,10 @@
 namespace App\Controller;
 
 use App\Entity\Film;
+use App\Enum\CardType;
 use App\Form\FilmType;
 use App\Service\CardComposer;
-use App\Service\RechercheTitre;
-use App\Repository\FilmRepository;
+use App\Service\StatsAdmin;
 use Doctrine\ORM\EntityManagerInterface;
 use Knp\Component\Pager\PaginatorInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -19,29 +19,12 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 final class FilmController extends AbstractController
 {
+    use OeuvreAdminTrait;
+
     #[Route(name: 'app_film_index', methods: ['GET'])]
-    public function index(FilmRepository $filmRepository, PaginatorInterface $paginator, Request $request): Response
+    public function index(Request $request, EntityManagerInterface $entityManager, PaginatorInterface $paginator, StatsAdmin $stats): Response
     {
-        $search = trim($request->query->get('search', ''));
-
-        $qb = $filmRepository->createQueryBuilder('f')
-            ->orderBy('f.nom', 'ASC');
-
-        if ($search !== '') {
-            $qb->andWhere(RechercheTitre::condition('f', 'search'))
-                ->setParameter('search', RechercheTitre::motif($search));
-        }
-
-        $films = $paginator->paginate(
-            $qb->getQuery(),
-            $request->query->getInt('page', 1),
-            30
-        );
-
-        return $this->render('film/index.html.twig', [
-            'films' => $films,
-            'search' => $search,
-        ]);
+        return $this->listerOeuvres($request, CardType::Film, FilmType::class, $entityManager, $paginator, $stats);
     }
 
     #[Route('/new', name: 'app_film_new', methods: ['GET', 'POST'])]
@@ -66,11 +49,9 @@ final class FilmController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_film_show', methods: ['GET'])]
-    public function show(Film $film): Response
+    public function show(Film $film, EntityManagerInterface $entityManager, StatsAdmin $stats): Response
     {
-        return $this->render('film/show.html.twig', [
-            'film' => $film,
-        ]);
+        return $this->ficherOeuvre(CardType::Film, $film, $entityManager, $stats);
     }
 
     #[Route('/{id}/edit', name: 'app_film_edit', methods: ['GET', 'POST'])]

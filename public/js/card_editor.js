@@ -282,6 +282,10 @@
     // Chaque rareté a sa propre numérotation : on propose son prochain numéro libre, et
     // on rend son numéro d'origine à une carte modifiée qui revient à sa rareté.
     const rareteInitiale = el.rarete.value;
+    // Rareté préchoisie (lien depuis la fiche d'une œuvre) sans numéro : on propose le suivant.
+    if (rareteInitiale !== '' && el.numero.value === '') {
+        el.numero.value = (cfg.numeros || {})[rareteInitiale] || 1;
+    }
     const numeroInitial = el.numero.value;
     el.rarete.addEventListener('change', () => {
         if (el.rarete.value === rareteInitiale && rareteInitiale !== '') {

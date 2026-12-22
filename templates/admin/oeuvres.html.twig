@@ -1,0 +1,77 @@
+{# Liste des œuvres d'une famille (OeuvreAdminTrait::listerOeuvres). #}
+{% extends 'admin/_page_famille.html.twig' %}
+
+{% set f = famille_admin(type) %}
+
+{% block title %}{{ f.Oeuvres }}{% endblock %}
+{% block ariane %}<span>›</span><b>{{ f.Oeuvres }}</b>{% endblock %}
+{% block titre %}{{ f.Oeuvres }}{% endblock %}
+{% block infos %}{{ oeuvres.totalItemCount }} {{ f.oeuvres }} · {{ totalCartes }} cartes{% endblock %}
+{% block familles_route %}app_%s_index{% endblock %}
+
+{% block contenu %}
+    {{ form_start(nouvelle, {attr: {class: 'ap-panneau ap-ajout'}}) }}
+        <div>
+            <label for="{{ nouvelle.nom.vars.id }}">{{ f.nouvelle }}</label>
+            {{ form_widget(nouvelle.nom, {attr: {placeholder: 'Nom'}}) }}
+        </div>
+        <div>
+            <label for="{{ nouvelle.surnoms.vars.id }}">Surnoms (séparés par des virgules)</label>
+            {{ form_widget(nouvelle.surnoms, {attr: {placeholder: 'SNK, Attack on Titan'}}) }}
+        </div>
+        <button type="submit" class="ap-btn"><i class="fa-solid fa-plus"></i>Ajouter</button>
+    {{ form_end(nouvelle) }}
+
+    <section class="ap-panneau">
+        <form method="get" class="ap-ligne" style="margin-bottom: 4px">
+            <label class="ap-recherche ap-champ" style="flex: 0 1 340px">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="search" name="search" value="{{ search }}" placeholder="Rechercher par nom ou surnom…">
+            </label>
+            <span class="ap-espace"></span>
+            <span class="ap-texte-doux">Trier</span>
+            <select name="tri" onchange="this.form.submit()">
+                {% for cle, libelle in tris %}<option value="{{ cle }}" {{ cle == tri ? 'selected' }}>{{ libelle }}</option>{% endfor %}
+            </select>
+        </form>
+
+        <ul class="ap-oeuvres">
+            {% for oeuvre in oeuvres %}
+                {% set rep = repartition[oeuvre.id] ?? {} %}
+                {% set nb = rep|reduce((t, n) => t + n, 0) %}
+                <li class="ap-oeuvre">
+                    <div>
+                        <b><a href="{{ path('app_' ~ type ~ '_show', {id: oeuvre.id}) }}">{{ oeuvre.nom }}</a></b>
+                        {% if oeuvre.listeSurnoms %}
+                            <div class="ap-surnoms">{% for s in oeuvre.listeSurnoms %}<span>{{ s }}</span>{% endfor %}</div>
+                        {% endif %}
+                    </div>
+                    <div class="ap-repartition">
+                        <small><b>{{ nb }}</b> carte{{ nb > 1 ? 's' }}</small>
+                        <div class="ap-barre-raretes">
+                            {% for r in raretes %}
+                                {% if rep[r.id] ?? 0 %}<i class="r{{ r.id }}" style="width: {{ rep[r.id] * 100 / nb }}%" title="{{ r.libelle }} : {{ rep[r.id] }}"></i>{% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="ap-actions">
+                        <a class="ap-ico" href="{{ path('app_' ~ type ~ '_show', {id: oeuvre.id}) }}" title="Voir"><i class="fa-solid fa-eye"></i></a>
+                        <a class="ap-ico" href="{{ path('app_' ~ type ~ '_edit', {id: oeuvre.id}) }}" title="Modifier"><i class="fa-solid fa-pen"></i></a>
+                        <form class="ap-ico-form" method="post" action="{{ path('app_' ~ type ~ '_delete', {id: oeuvre.id}) }}" onsubmit="return confirm('Supprimer « {{ oeuvre.nom|e('js') }} » ?');">
+                            <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ oeuvre.id) }}">
+                            <button type="submit" class="ap-ico ap-ico-danger" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                    </div>
+                </li>
+            {% else %}
+                <li class="ap-vide">{% if search %}Aucun résultat pour « {{ search }} ».{% else %}Aucun {{ f.oeuvre }}.{% endif %}</li>
+            {% endfor %}
+        </ul>
+
+        <div class="ap-legende">
+            {% for r in raretes %}<span class="r{{ r.id }}">{{ r.libelle }}</span>{% endfor %}
+        </div>
+    </section>
+
+    {% include 'admin/_pagination.html.twig' with {page: oeuvres.currentPageNumber, pages: oeuvres.pageCount, params: {search: search ?: null, tri: tri != 'nom' ? tri : null}|filter(v => v is not null)} %}
+{% endblock %}
