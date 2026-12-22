@@ -38,10 +38,6 @@
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
         }
 
-        .global-stat-icon {
-            font-size: 1.6rem;
-        }
-
         .global-stat-value {
             font-size: 2rem;
             font-weight: 700;
@@ -88,21 +84,64 @@
             border-color: #ff8c42;
         }
 
+        /* Rang : pastille numérotée, podium en or / argent / bronze */
         .player-rank-badge {
             position: absolute;
             top: 12px;
             left: 12px;
-            font-size: 1.5rem;
-            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+            min-width: 30px;
+            height: 30px;
+            padding: 0 8px;
+            display: grid;
+            place-items: center;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #cdbfba;
+            font-size: 0.8rem;
+            font-weight: 700;
         }
 
-        .modern-player-card.rank-1 {
-            border-color: rgba(255, 215, 0, 0.5);
+        .modern-player-card.rank-1 { --podium: #ffd700; }
+        .modern-player-card.rank-2 { --podium: #d7dde4; }
+        .modern-player-card.rank-3 { --podium: #e0915a; }
+
+        .modern-player-card[class*="rank-"] {
+            border-color: color-mix(in srgb, var(--podium) 55%, transparent);
+            background:
+                radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--podium) 14%, transparent), transparent 55%),
+                linear-gradient(160deg, #4a0e0a 0%, #2e0503 100%);
         }
 
-        .modern-player-card.rank-1:hover {
-            box-shadow: 0 16px 40px rgba(255, 215, 0, 0.4);
-            border-color: #ffd700;
+        .modern-player-card[class*="rank-"]:hover {
+            border-color: var(--podium);
+            box-shadow: 0 16px 40px color-mix(in srgb, var(--podium) 35%, transparent);
+        }
+
+        .modern-player-card[class*="rank-"] .player-rank-badge {
+            background: var(--podium);
+            border-color: transparent;
+            color: #2e0503;
+            font-size: 0.95rem;
+            box-shadow: 0 0 14px color-mix(in srgb, var(--podium) 60%, transparent);
+        }
+
+        .modern-player-card[class*="rank-"] .player-profile-img {
+            border-color: var(--podium);
+        }
+
+        .modern-player-card .player-points { color: #ffb066; }
+        .modern-player-card .player-points i { color: #ffc94d; }
+
+        .player-cards-count {
+            display: block;
+            margin-top: 6px;
+            color: #a8938d;
+            font-size: 0.78rem;
+        }
+
+        .global-stat-icon {
+            font-size: 1.6rem;
         }
 
         .player-profile-img {
@@ -186,39 +225,35 @@
                 <div class="global-stat-tile">
                     <span class="global-stat-icon">🍜</span>
                     <span id="animeCount" class="count global-stat-value" data-value="{{ animeCount }}">0</span>
-                    <span class="global-stat-label">Cartes Anime</span>
+                    <span class="global-stat-label">Cartes animé</span>
                 </div>
                 <div class="global-stat-tile">
                     <span class="global-stat-icon">🎬</span>
                     <span id="filmCount" class="count global-stat-value" data-value="{{ filmCount }}">0</span>
-                    <span class="global-stat-label">Cartes Film</span>
+                    <span class="global-stat-label">Cartes film</span>
                 </div>
                 {# La tuile n'apparaît qu'une fois des cartes de jeu vidéo réellement distribuées. #}
                 {% if jeuCount > 0 %}
                     <div class="global-stat-tile">
                         <span class="global-stat-icon">🎮</span>
                         <span id="jeuCount" class="count global-stat-value" data-value="{{ jeuCount }}">0</span>
-                        <span class="global-stat-label">Cartes Jeu vidéo</span>
+                        <span class="global-stat-label">Cartes jeu vidéo</span>
                     </div>
                 {% endif %}
             </div>
         </section>
 
         <div class="catalogue">
-            {% for user in users %}
+            {% for joueur in joueurs %}
+                {% set user = joueur.user %}
                 <a href="{{ path('app_player_collection', {'id': user.id}) }}" class="player-card-link">
                     <div class="card special-card modern-player-card{% if loop.index <= 3 %} rank-{{ loop.index }}{% endif %}">
-                        {% if loop.index <= 3 %}
-                            <span class="player-rank-badge">{{ loop.index == 1 ? '🥇' : (loop.index == 2 ? '🥈' : '🥉') }}</span>
-                        {% endif %}
-                        {% if user.imageCollection %}
-                            <img src="{{ asset(user.imageCollection) }}" alt="{{ user.pseudo }}" class="player-profile-img">
-                        {% else %}
-                            <img src="{{ asset('images/placeholder.svg') }}" alt="{{ user.pseudo }}" class="player-profile-img">
-                        {% endif %}
+                        <span class="player-rank-badge" title="{{ loop.index }}{{ loop.index == 1 ? 'er' : 'e' }}">{{ loop.index }}</span>
+                        <img src="{{ asset(user.imageCollection ?: 'images/placeholder.svg') }}" alt="{{ user.pseudo }}" class="player-profile-img">
                         <div class="card-content">
                             <h2 class="card-title">{{ user.pseudo }}</h2>
-                            <p class="player-points">⭐ {{ user.totalPoints }} points</p>
+                            <p class="player-points"><i class="fa-solid fa-star"></i> {{ joueur.points }} points</p>
+                            <span class="player-cards-count">{{ joueur.cartes }} carte{{ joueur.cartes > 1 ? 's' }}</span>
                         </div>
                     </div>
                 </a>

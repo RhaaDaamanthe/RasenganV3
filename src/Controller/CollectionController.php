@@ -50,13 +50,13 @@ class CollectionController extends AbstractController
             $filmCount = $filmCounts[$user->getId()] ?? 0;
             $jeuCount = $jeuCounts[$user->getId()] ?? 0;
 
-            // Calcul du total des points
             $totalPoints = $animeCount + $filmCount + $jeuCount;
 
-            // Ajouter l'utilisateur et ses points à la liste
+            // Classement aux points de collection (ceux affichés), puis au nombre de cartes.
             $playersWithPoints[] = [
                 'user' => $user,
-                'points' => $totalPoints,
+                'points' => $user->getTotalPoints(),
+                'cartes' => $totalPoints,
             ];
 
             // Mettre à jour les totaux
@@ -67,18 +67,11 @@ class CollectionController extends AbstractController
         }
 
         // Trier les utilisateurs par points, du plus grand au plus petit
-        usort($playersWithPoints, function ($a, $b) {
-            return $b['points'] - $a['points'];
-        });
-
-        // Extraire la liste triée des utilisateurs
-        $sortedUsers = array_map(function ($player) {
-            return $player['user'];
-        }, $playersWithPoints);
+        usort($playersWithPoints, fn ($a, $b) => [$b['points'], $b['cartes']] <=> [$a['points'], $a['cartes']]);
 
         // Rendre la vue avec les données
         return $this->render('collection/players_list.html.twig', [
-            'users' => $sortedUsers,
+            'joueurs' => $playersWithPoints,
             'totalCards' => $totalCards,      // Total général des cartes
             'animeCount' => $totalAnimeCards, // Total des cartes Anime
             'filmCount' => $totalFilmCards,   // Total des cartes Film
