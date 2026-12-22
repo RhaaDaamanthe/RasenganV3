@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Enum\CardType;
+use App\Enum\SourceObtention;
 use App\Exception\StockEpuiseException;
 use App\Repository\UserRepository;
 use App\Service\CardAttributionService;
@@ -143,7 +144,7 @@ class CardAssignmentController extends AbstractController
         }
 
         try {
-            $this->cardAttributionService->attribuer($user, $card, $quantity);
+            $this->cardAttributionService->attribuer($user, $card, $quantity, source: SourceObtention::Manuel);
             $this->addFlash('success', "✅ {$quantity}x {$card->getNom()} attribuée(s) à {$user->getPseudo()} !");
         } catch (StockEpuiseException $e) {
             $this->addFlash('error', "❌ Stock insuffisant pour {$card->getNom()} : {$e->getRestant()} exemplaire(s) restant(s).");

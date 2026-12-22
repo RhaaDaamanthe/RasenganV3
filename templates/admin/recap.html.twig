@@ -1,0 +1,118 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Récap {{ annee }}{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('css/styles.css') }}" />
+    <link rel="stylesheet" href="{{ asset('css/admin.css') }}" />
+{% endblock %}
+
+{% set familles = {anime: 'Animés', film: 'Films', jeu: 'Jeux vidéo'} %}
+{% set sources = {roue: 'Roue', manuel: 'Attribution', mythique: 'Mythique', echange: 'Échange'} %}
+{% set mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'] %}
+
+{% macro moisEnFrancais(cle, mois) %}{{ mois[cle|slice(5, 2) - 1] }}{% endmacro %}
+{% macro jourEnFrancais(cle, mois) %}{{ cle|slice(8, 2) * 1 }} {{ mois[cle|slice(5, 2) - 1] }}{% endmacro %}
+
+{% macro chiffres(r, familles, raretes, mois) %}
+    <div class="rcp-chiffres">
+        <div class="rcp-chiffre rcp-gros"><b>{{ r.drops }}</b><small>drops{% if r.doublons %}, dont {{ r.doublons }} doublon{{ r.doublons > 1 ? 's' }}{% endif %}</small></div>
+        {% for cle, nom in familles %}
+            <div class="rcp-chiffre adm-{{ cle }}"><b>{{ r.parFamille[cle] ?? 0 }}</b><small>{{ nom }}</small></div>
+        {% endfor %}
+        <div class="rcp-chiffre"><b>{{ r.recuesParEchange }}</b><small>obtenues par échange</small></div>
+        <div class="rcp-chiffre"><b>{{ r.mythiques }}</b><small>mythiques débloquées</small></div>
+    </div>
+
+    <div class="rcp-raretes">
+        {% for rarete in raretes %}
+            {% set n = r.parRarete[rarete.id] ?? 0 %}
+            <div class="rcp-rarete rcp-r{{ rarete.id }}">
+                <span>{{ rarete.libelle }}</span>
+                <span class="rcp-barre"><i style="width: {{ r.drops ? (n * 100 / r.drops)|round(1) : 0 }}%"></i></span>
+                <b>{{ n }}</b>
+            </div>
+        {% endfor %}
+    </div>
+
+    <ul class="rcp-faits">
+        <li><span>Mois le plus actif</span>{% if r.moisLePlusActif %}<b>{{ _self.moisEnFrancais(r.moisLePlusActif.mois, mois) }}</b> ({{ r.moisLePlusActif.total }}){% else %}—{% endif %}</li>
+        <li><span>Record en une journée</span>{% if r.record %}<b>{{ r.record.total }}</b> le {{ _self.jourEnFrancais(r.record.jour, mois) }}{% else %}—{% endif %}</li>
+        <li><span>Carte la plus droppée</span>{% if r.carteLaPlusDroppee %}<b>{{ r.carteLaPlusDroppee.carteNom }}</b> ({{ r.carteLaPlusDroppee.total }}){% else %}—{% endif %}</li>
+        <li><span>Œuvre la plus droppée</span>{% if r.oeuvreLaPlusDroppee %}<b>{{ r.oeuvreLaPlusDroppee.nom }}</b> ({{ r.oeuvreLaPlusDroppee.total }}){% else %}—{% endif %}</li>
+    </ul>
+{% endmacro %}
+
+{% block body %}
+<main class="adm-accueil rcp">
+    <h1 class="adm-titre">Récap {{ annee }}</h1>
+
+    <form class="rcp-choix" method="get">
+        <select name="annee" onchange="this.form.submit()">
+            {% for a in annees %}<option value="{{ a }}" {{ a == annee ? 'selected' }}>{{ a }}</option>{% endfor %}
+        </select>
+        <select name="joueur" onchange="this.form.submit()">
+            <option value="">Tous les joueurs</option>
+            {% for j in joueurs %}<option value="{{ j.id }}" {{ joueur and j.id == joueur.id ? 'selected' }}>{{ j.pseudo }}</option>{% endfor %}
+        </select>
+    </form>
+
+    {% if perso %}
+        <section class="adm-zone rcp-bloc">
+            <h2>{{ joueur.pseudo }}</h2>
+            {{ _self.chiffres(perso, familles, raretes, mois) }}
+
+            <div class="rcp-deux">
+                <div>
+                    <h3>Première et dernière carte</h3>
+                    {% if perso.premiere %}
+                        <div class="rcp-extremes">
+                            {% for l in [perso.premiere, perso.derniere] %}
+                                <figure>
+                                    {% if l.carteImage %}<img src="{{ asset(l.carteImage) }}" alt="{{ l.carteNom }}" data-zoom>{% endif %}
+                                    <figcaption>{{ l.carteNom }}<small>{{ l.obtenueLe|date('d/m H:i') }}</small></figcaption>
+                                </figure>
+                            {% endfor %}
+                        </div>
+                    {% else %}<p class="rcp-vide">Aucun drop.</p>{% endif %}
+                </div>
+                <div>
+                    <h3>Badges</h3>
+                    {% if perso.badges is empty %}<p class="rcp-vide">Aucun mouvement.</p>{% endif %}
+                    <ul class="rcp-badges">
+                        {% for m in perso.badges %}
+                            <li class="{{ m.gagne ? 'rcp-gagne' : 'rcp-perdu' }}">
+                                <i class="fa-solid {{ m.gagne ? 'fa-plus' : 'fa-minus' }}"></i>{{ m.badgeNom }}<small>{{ m.le|date('d/m/Y') }}</small>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+
+            <h3>Toutes les cartes obtenues ({{ perso.cartes|length }})</h3>
+            {% if perso.cartes is empty %}<p class="rcp-vide">Rien pour l'instant.</p>{% endif %}
+            <table class="rcp-liste">
+                {% for l in perso.cartes|reverse %}
+                    <tr>
+                        <td>{{ l.obtenueLe|date('d/m/Y H:i') }}</td>
+                        <td class="rcp-r{{ l.rareteId }}"><b>{{ l.carteNom }}</b>{% if l.quantite > 1 %} ×{{ l.quantite }}{% endif %}</td>
+                        <td>{{ l.oeuvreNom }}</td>
+                        <td><span class="rcp-source rcp-{{ l.source.value }}">{{ sources[l.source.value] }}</span>{% if l.doublons %} <small>doublon</small>{% endif %}</td>
+                    </tr>
+                {% endfor %}
+            </table>
+        </section>
+    {% endif %}
+
+    <section class="adm-zone rcp-bloc">
+        <h2>Tout le site</h2>
+        {{ _self.chiffres(global, familles, raretes, mois) }}
+        <ul class="rcp-faits">
+            <li><span>Échanges conclus</span><b>{{ global.echangesConclus }}</b></li>
+            <li><span>Nouvelles cartes</span><b>{{ global.nouvellesCartes|reduce((t, n) => t + n, 0) }}</b>
+                ({% for cle, nom in familles %}{{ global.nouvellesCartes[cle] }} {{ nom|lower }}{{ not loop.last ? ', ' }}{% endfor %})</li>
+        </ul>
+    </section>
+</main>
+{% endblock %}

@@ -5,11 +5,13 @@ namespace App\Service;
 use App\Entity\CardAnime;
 use App\Entity\CardFilm;
 use App\Entity\CardJeu;
+use App\Entity\Obtention;
 use App\Entity\User;
 use App\Entity\UserCardAnime;
 use App\Entity\UserCardFilm;
 use App\Entity\UserCardJeu;
 use App\Enum\CardType;
+use App\Enum\SourceObtention;
 use App\Exception\CarteDejaPossedeeException;
 use App\Exception\StockEpuiseException;
 use Doctrine\DBAL\LockMode;
@@ -33,6 +35,7 @@ class CardAttributionService
     /**
      * @param bool $unParJoueur     refuse l'attribution si le joueur possède déjà la carte (mythiques)
      * @param bool $notifierDiscord poste le drop sur Discord (les déblocages de mythiques ne le font pas)
+     * @param SourceObtention $source origine, notée dans le journal des obtentions (récap annuel)
      *
      * @throws StockEpuiseException       si le stock restant est inférieur à $quantity
      * @throws CarteDejaPossedeeException si $unParJoueur et que le joueur a déjà la carte
@@ -43,8 +46,9 @@ class CardAttributionService
         int $quantity = 1,
         bool $unParJoueur = false,
         bool $notifierDiscord = true,
+        SourceObtention $source = SourceObtention::Manuel,
     ): UserCardAnime|UserCardFilm|UserCardJeu {
-        $userCard = $this->attribuerSousVerrou($user, $card, $quantity, $unParJoueur);
+        $userCard = $this->attribuerSousVerrou($user, $card, $quantity, $unParJoueur, $source);
 
         // Effets de bord après le commit : ils ont leur propre flush et ne doivent pas
         // pouvoir annuler l'attribution elle-même.
@@ -66,7 +70,7 @@ class CardAttributionService
         return $userCard;
     }
 
-    private function attribuerSousVerrou(User $user, CardAnime|CardFilm|CardJeu $card, int $quantity, bool $unParJoueur): UserCardAnime|UserCardFilm|UserCardJeu
+    private function attribuerSousVerrou(User $user, CardAnime|CardFilm|CardJeu $card, int $quantity, bool $unParJoueur, SourceObtention $source): UserCardAnime|UserCardFilm|UserCardJeu
     {
         if ($quantity < 1) {
             throw new \InvalidArgumentException('La quantité doit être supérieure à 0.');
@@ -102,6 +106,7 @@ class CardAttributionService
                 throw new StockEpuiseException(max(0, $restant));
             }
 
+            $possedeesAvant = $userCard?->getQuantity() ?? 0;
             if ($userCard !== null) {
                 $userCard->setQuantity($userCard->getQuantity() + $quantity);
             } else {
@@ -111,6 +116,8 @@ class CardAttributionService
                 $this->entityManager->persist($userCard);
             }
             $userCard->setObtainedAt(new \DateTimeImmutable());
+            // Même transaction que l'attribution : pas de drop sans sa ligne de journal.
+            $this->entityManager->persist(new Obtention($user, $card, $quantity, $source, $possedeesAvant));
 
             $this->entityManager->flush();
             $connection->commit();

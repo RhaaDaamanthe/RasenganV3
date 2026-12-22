@@ -129,6 +129,10 @@ Tests existants :
 - `tests/PlaceholderPackagesTest.php` — en dev, `asset()` d'une image de carte absente renvoie la carte de remplacement en data URI ;
 - `tests/SurnomsTest.php` — nettoyage des surnoms d'une œuvre, recherche par nom ou surnom
   (`RechercheTitre`).
+- `tests/JournalObtentionsTest.php` — journaux du récap : `Obtention` fige carte / œuvre /
+  rareté, calcul des doublons, `SourceObtention::estUnDrop()`, `MouvementBadge` garde le nom du badge ;
+- `tests/RecapAnnuelTest.php` — agrégation du récap (`RecapAnnuel::resumer()`) : échanges
+  hors drops, totaux, records, première / dernière carte, année vide.
 
 ## Stack et dépendances
 
@@ -149,12 +153,13 @@ Tests existants :
 
 ```
 src/
-  Controller/   22 contrôleurs, routes en attributs #[Route]
-  Entity/       18 entités Doctrine + 4 traits (CompositionTrait, SurnomsTrait, DateAjoutTrait, EvenementTrait)
+  Controller/   23 contrôleurs, routes en attributs #[Route]
+  Entity/       20 entités Doctrine + 4 traits (CompositionTrait, SurnomsTrait, DateAjoutTrait, EvenementTrait)
   Repository/   repositories Doctrine (DQL / QueryBuilder) + UserCardTrait, CarteComposeeTrait
   Service/      logique métier réutilisable (voir plus bas)
   Twig/         extensions Twig (EvenementsExtension)
-  Enum/         CardType (animé / film / jeu vidéo, voir plus bas)
+  EventListener/ écouteurs Doctrine (JournalBadgesListener)
+  Enum/         CardType (animé / film / jeu vidéo, voir plus bas), SourceObtention
   Exception/    exceptions métier (stock épuisé, carte déjà possédée, déblocage impossible)
   Form/         Symfony Forms (Anime, Film, Jeu, CardAnime, CardFilm, CardJeu, CardEditeur,
                 Badge, profil, inscription)
@@ -193,6 +198,7 @@ utiliser pour lister les cartes d'un joueur dans les trois familles.
 | Éditeur de cartes | `/admin/cartes-<type>/...` | `CardEditeurController` |
 | Recettes mythiques | `/admin/mythic-recipes/...` | `MythicRecipeController` |
 | Badges | `/admin/badges/...` | `BadgeController` |
+| Récap annuel (contrôle admin, en cours d'année) | `/admin/recap?annee=&joueur=` | `RecapAdminController` |
 | Gestion des joueurs | `/admin/users/...` (droits admin, mot de passe, Discord id, suppression) | `UserManagementController` |
 | Image de remplacement (dev) | `/images/Cartes/{chemin}` | `ImagePlaceholderController` |
 
@@ -210,13 +216,15 @@ carte. Pour du code commun aux trois familles, passer par cet enum plutôt que d
 - **TradeService** — cœur des échanges : `proposeTrade`, `accept`, `decline`, `cancel`,
   `counter`. À l'acceptation il verrouille les lignes (`lockUserCards`), transfère les
   cartes, **invalide** les autres offres devenues impossibles
-  (`invalidateImpossibleOffers`) et nettoie les wishlists.
-- **CardAttributionService** — `attribuer(user, carte, quantité, unParJoueur, notifierDiscord)` :
+  (`invalidateImpossibleOffers`) et nettoie les wishlists. Chaque carte reçue est notée
+  dans le journal `Obtention` (source `echange`).
+- **CardAttributionService** — `attribuer(user, carte, quantité, unParJoueur, notifierDiscord, source)` :
   seul point d'entrée pour donner une carte (roue, attribution manuelle, mythiques).
   Verrouille la ligne de la carte (`SELECT … FOR UPDATE`) pour ne jamais dépasser son
   `quantity`, lève `App\Exception\StockEpuiseException` / `CarteDejaPossedeeException`, puis
   rafraîchit les badges, notifie Discord (sauf `notifierDiscord: false`) et retire la carte
-  de la wishlist.
+  de la wishlist. Écrit une ligne `Obtention` dans la même transaction ; `source`
+  (`SourceObtention`, défaut `Manuel`) : `Roue` pour la roue, `Mythique` pour les déblocages.
 - **MythicRecipeService** — `getStatus()` (JSON de la fenêtre des mythiques) et `unlock()`
   (vérifie la recette, puis attribue via `CardAttributionService`, sans Discord). Les cartes
   requises ne sont **pas consommées** : c'est voulu. Lève `DeblocageImpossibleException`
@@ -249,6 +257,12 @@ carte. Pour du code commun aux trois familles, passer par cet enum plutôt que d
   les trois familles (voir « Éditeur de cartes »). Cadrage (`Cadrage`, `borner()`),
   assemblage GD (`composer()`), écriture du fichier et mise à jour d'`imagePath`
   (`generer()`).
+- **RecapAnnuel** — chiffres du récap à partir des journaux : `global(année)`,
+  `pourJoueur(user, année)`, `annees()`. `resumer()` (statique, sans base, testée) agrège
+  les lignes d'`Obtention` : drops (doublons compris), par famille / rareté / source, reçues
+  par échange, mythiques, mois le plus actif, record d'une journée, carte et œuvre les plus
+  droppées, première / dernière carte, liste complète. Sert à la page admin `/admin/recap`
+  et servira à la page de récap des joueurs (2027).
 - **WheelOdds** — tables de poids de la roue (`RARITY_WEIGHTS`, `RARITY_WEIGHTS_333`),
   plancher de rareté (`weightsForMinimumRarity`), rareté garantie (`weightsForFixedRarity`) et tirage (`pick` / `roll`). Sans
   dépendance, testé unitairement.
@@ -296,6 +310,20 @@ carte. Pour du code commun aux trois familles, passer par cet enum plutôt que d
   (`TradeService::expireOverdueOffers()` / `expireIfOverdue()`) et à toute action sur l'offre.
   Un item porte `owner` + `cardAnime` **ou** `cardFilm` **ou** `cardJeu` + `quantity`.
 - **Badge** — `name`, `icon`, `type`, `level`, `objective`, `rarity`, `position`.
+- **Journaux du récap annuel** (premier récap : 2027, journaux actifs depuis fin
+  décembre 2026, rien d'antérieur) — les possessions écrasent `obtainedAt` et les badges
+  n'ont pas de date, d'où deux tables en ajout seul, jamais modifiées :
+  - **Obtention** — une ligne par carte reçue : `user`, `famille`, `carteId` / `carteNom`,
+    `rarete`, `oeuvreId` / `oeuvreNom` (figés au moment du drop), `quantite`, `source`
+    (`App\Enum\SourceObtention` : `roue`, `manuel`, `mythique`, `echange` ;
+    `estUnDrop()` faux pour un échange : les échanges ne comptent pas comme des drops),
+    `obtenueLe`, `carteImage`, `doublons` (exemplaires déjà possédés, calculé au moment
+    de l'obtention : impossible à retrouver après coup). Doublons inclus dans les drops. Écrite par `CardAttributionService` et `TradeService`.
+  - **MouvementBadge** — badge gagné (`gagne` vrai) ou retiré, avec `badgeNom` figé et
+    date `le`. Écrit automatiquement par `App\EventListener\JournalBadgesListener`
+    (`onFlush`, toute modification de `User::$badges`) : rien à faire dans le code qui
+    ajoute / retire un badge.
+  Les deux suivent la suppression du joueur (`ON DELETE CASCADE`).
 
 ### Sécurité
 

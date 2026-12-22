@@ -5,12 +5,14 @@ namespace App\Service;
 use App\Entity\CardAnime;
 use App\Entity\CardFilm;
 use App\Entity\CardJeu;
+use App\Entity\Obtention;
 use App\Entity\TradeOffer;
 use App\Entity\TradeOfferItem;
 use App\Entity\User;
 use App\Entity\UserCardAnime;
 use App\Entity\UserCardFilm;
 use App\Entity\UserCardJeu;
+use App\Enum\SourceObtention;
 use App\Repository\TradeOfferRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
@@ -478,6 +480,9 @@ class TradeService
         }
 
         $toUserCard = $this->findUserCard($to, $card);
+
+        // Journal des obtentions : la carte reçue par échange (pas comptée comme un drop).
+        $this->entityManager->persist(new Obtention($to, $card, $quantity, SourceObtention::Echange, $toUserCard?->getQuantity() ?? 0));
 
         if ($toUserCard) {
             $toUserCard->setQuantity($toUserCard->getQuantity() + $quantity);

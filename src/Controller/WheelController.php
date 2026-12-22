@@ -8,6 +8,7 @@ use App\Entity\CardJeu;
 use App\Entity\Rarities;
 use App\Entity\User;
 use App\Enum\CardType;
+use App\Enum\SourceObtention;
 use App\Exception\CarteDejaPossedeeException;
 use App\Exception\StockEpuiseException;
 use App\Repository\UserRepository;
@@ -263,7 +264,7 @@ class WheelController extends AbstractController
         }
 
         try {
-            $cardAttributionService->attribuer($user, $card, unParJoueur: true);
+            $cardAttributionService->attribuer($user, $card, unParJoueur: true, source: SourceObtention::Roue);
         } catch (StockEpuiseException) {
             return $this->json(['success' => false, 'message' => 'Cette carte est maintenant en rupture de stock.']);
         } catch (CarteDejaPossedeeException) {
