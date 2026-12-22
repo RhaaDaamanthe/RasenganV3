@@ -42,13 +42,22 @@ jobs:
       - name: Envoi des fichiers
         env:
           DEST: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.DEPLOY_PATH }}/
+        # IONOS coupe parfois la connexion SSH en cours de route (« Connection reset by
+        # peer ») ou la laisse bloquée : keepalive, abandon après 60 s sans échange, jusqu'à 3 essais par envoi. rsync reprend là où il en était.
         run: |
-          rsync -rlz -e "ssh -i $HOME/.ssh/id_deploy" \
-            --exclude=/.git --exclude=/.github --exclude=/public --exclude=/var \
+          SSH="ssh -i $HOME/.ssh/id_deploy -o ServerAliveInterval=15 -o ServerAliveCountMax=4"
+          envoyer() {
+            for essai in 1 2 3; do
+              rsync -rlz --timeout=60 -e "$SSH" "$@" && return 0
+              echo "Envoi interrompu (essai $essai), nouvelle tentative dans 20 s…"
+              sleep 20
+            done
+            return 1
+          }
+          envoyer --exclude=/.git --exclude=/.github --exclude=/public --exclude=/var \
             --exclude=/tests --exclude=/docker --exclude='/.env*' --exclude='/compose*' \
             ./ "$DEST"
-          rsync -rlz -e "ssh -i $HOME/.ssh/id_deploy" \
-            --exclude=/images/Cartes --exclude='/images/sources_*' \
+          envoyer --exclude=/images/Cartes --exclude='/images/sources_*' \
             public/ "$DEST"
 
       - name: Migrations et cache
