@@ -1,6 +1,7 @@
 /* BARRE DE NAVIGATION */
 
-header {
+/* Barre de navigation seulement : les autres <header> des pages (bandeaux, sections) ne doivent pas en hériter. */
+body > header {
     height: 80px;
     width: 100%;
     background-color: #420502;

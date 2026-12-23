@@ -38,7 +38,8 @@ jobs:
 
       # Sur l'hébergement, la racine web est la racine du projet : le contenu de
       # public/ est mis à plat à côté de vendor/, src/... (cf. public/index.php).
-      # Pas de --delete : les uploads (images/Cartes, sources_*) et .env vivent sur le serveur.
+      # Les uploads (images/Cartes, sources_*, badges), .env et var/ vivent sur le serveur : pas de
+      # --delete global. Seuls les dossiers de code sont nettoyés (fichiers retirés du dépôt).
       - name: Envoi des fichiers
         env:
           DEST: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.DEPLOY_PATH }}/
@@ -59,6 +60,13 @@ jobs:
             ./ "$DEST"
           envoyer --exclude=/images/Cartes --exclude='/images/sources_*' \
             public/ "$DEST"
+
+          # Nettoyage : supprime sur le serveur ce qui n'existe plus dans le dépôt, uniquement à
+          # l'intérieur de ces dossiers de code (rsync --delete ne touche que les dossiers envoyés).
+          envoyer --delete --exclude=/config/secrets/prod/prod.decrypt.private.php \
+            bin config migrations src templates vendor "$DEST"
+          (cd public && envoyer --delete css fonts js "$DEST")
+          envoyer --delete public/images/cadres/ "${DEST}images/cadres/"
 
       - name: Migrations et cache
         run: |

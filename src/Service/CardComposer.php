@@ -298,7 +298,7 @@ class CardComposer
         $cadre = ($contenu !== false ? @imagecreatefromstring($contenu) : false)
             ?: throw new \RuntimeException('Cadre illisible : ' . $cadreChemin);
         if (imagesx($cadre) !== self::LARGEUR || imagesy($cadre) !== self::HAUTEUR) {
-            $cadre = imagescale($cadre, self::LARGEUR, self::HAUTEUR, IMG_BICUBIC);
+            $cadre = self::agrandir($cadre, self::LARGEUR, self::HAUTEUR);
         }
         $perso = $this->chargerImage($sourceAbsolue);
 
@@ -377,6 +377,23 @@ class CardComposer
         }
 
         return $meilleure === null ? [$titre] : [rtrim(mb_substr($titre, 0, $meilleure)), ltrim(mb_substr($titre, $meilleure + 1))];
+    }
+
+    /**
+     * Redimensionne une image en gardant sa transparence. imagecopyresampled() plutôt
+     * qu'imagescale() : avec la libgd système (prod), imagescale(IMG_BICUBIC) décalait le cadre
+     * d'une dizaine de pixels vers le bas et laissait un liseré clair au bord de la fenêtre.
+     */
+    private static function agrandir(\GdImage $image, int $largeur, int $hauteur): \GdImage
+    {
+        $resultat = imagecreatetruecolor($largeur, $hauteur);
+        imagealphablending($resultat, false);
+        imagefill($resultat, 0, 0, imagecolorallocatealpha($resultat, 0, 0, 0, 127));
+        imagesavealpha($resultat, true);
+        imagecopyresampled($resultat, $image, 0, 0, 0, 0, $largeur, $hauteur, imagesx($image), imagesy($image));
+        imagealphablending($resultat, true);
+
+        return $resultat;
     }
 
     /** Texte centré sur (cx, cy), réduit tant qu'il dépasse la largeur max, avec son halo. */

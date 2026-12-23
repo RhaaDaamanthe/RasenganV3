@@ -152,8 +152,13 @@ final class CardController extends AbstractController
     private function form(Request $request, CardAnime|CardFilm|CardJeu $card, bool $nouvelle): Response
     {
         $type = CardType::fromCard($card);
-        $vue = "card_{$type->value}/" . ($nouvelle ? 'new' : 'edit') . '.html.twig';
-        $parametres = ["card_{$type->value}" => $card];
+        $vue = 'admin/carte_importee.html.twig';
+        $parametres = [
+            'type' => $type->value,
+            'carte' => $card,
+            'nouvelle' => $nouvelle,
+            'champ_titre' => $type->titleProperty(),
+        ];
 
         // Une carte générée par l'éditeur se modifie dans l'éditeur, qui régénère son image.
         if (!$nouvelle && $card->isComposee()) {

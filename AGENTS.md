@@ -416,6 +416,7 @@ carte montée (`app_card_<type>_new`) reste disponible. L'accueil admin a une se
   `templates/admin/_pagination.html.twig` ; durée relative : `templates/admin/_depuis.html.twig`.
   Templates communs aux trois familles : `admin/choix_joueur.html.twig` (roue et attribution),
   `admin/cartes.html.twig` (liste des cartes, filtres côté serveur dans `CardController::index`),
+  `admin/carte_importee.html.twig` (import / modification d'une carte déjà montée),
   `admin/oeuvres.html.twig` / `admin/oeuvre.html.twig` (liste et fiche d'une œuvre, via
   `App\Controller\OeuvreAdminTrait` utilisé par Anime/Film/JeuController). Choix par
   pastilles : `<div data-pilote="id-du-select">` + boutons `[data-valeur]`, avec

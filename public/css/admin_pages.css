@@ -401,7 +401,19 @@ body:has(.ap) {
 .ap-depot i { font-size: 1.3rem; color: var(--c); }
 .ap-depot b { display: block; font-size: .9rem; }
 .ap-depot small { color: #6b7280; font-size: .76rem; }
-.ap-depot input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+/* Champ fichier masqué (le bloc entier sert de bouton) : sélecteur renforcé pour passer devant
+   le width: 100% de card_editor.css, qui l'étirait hors de l'écran (défilement horizontal). */
+.ap .ap-depot input[type="file"] { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+/* Aperçu de l'import d'une carte déjà montée (admin/carte_importee.html.twig) */
+.ap-import-apercu {
+    position: relative;
+    width: 100%; max-width: 392px; margin: 0 auto;
+    aspect-ratio: 1524 / 2102;
+    border-radius: 14px; overflow: hidden;
+    background: #161b22;
+}
+.ap-import-apercu img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ap-import-apercu [hidden] { display: none; }
 .ap-barre-bas { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 
 @media (max-width: 960px) {

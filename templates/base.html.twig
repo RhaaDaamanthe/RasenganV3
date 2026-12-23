@@ -17,6 +17,23 @@
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer"/>
 
         <title>{% block title %}RasenCards - Collection de cartes{% endblock %}</title>
+
+        {# Aperçu des liens partagés (Discord, réseaux sociaux...). Les robots ne sont pas
+           connectés : seules les pages publiques (accueil, connexion) leur sont visibles. #}
+        {% set partage_description = 'Collectionne, échange et complète tes cartes d’animés, de films et de jeux vidéo entre amis.' %}
+        <meta name="description" content="{{ partage_description }}">
+        <meta name="theme-color" content="#e76d0a">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="RasenCards">
+        <meta property="og:locale" content="fr_FR">
+        <meta property="og:title" content="{% block partage_titre %}{{ block('title') }} · RasenCards{% endblock %}">
+        <meta property="og:description" content="{{ partage_description }}">
+        <meta property="og:url" content="{{ app.request.uri }}">
+        <meta property="og:image" content="{{ absolute_url(asset('images/partage.jpg')) }}">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta property="og:image:alt" content="RasenCards : collectionne et échange tes cartes entre amis">
+        <meta name="twitter:card" content="summary_large_image">
     </head>
     <body>
         <header>

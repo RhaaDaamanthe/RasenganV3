@@ -131,9 +131,10 @@
             });
 
             const indexChoisi = resultats.findIndex((o) => o.value === select.value);
-            activer(cle === '' ? indexChoisi : 0);
+            // La liste doit être visible avant activer() : défiler se calcule sur sa taille réelle.
             liste.hidden = false;
             input.setAttribute('aria-expanded', 'true');
+            activer(cle === '' ? indexChoisi : 0);
         }
 
         function activer(index) {
@@ -142,10 +143,21 @@
             actif = items.length ? Math.max(-1, Math.min(index, items.length - 1)) : -1;
             if (actif >= 0) {
                 items[actif].classList.add('actif');
-                items[actif].scrollIntoView({ block: 'nearest' });
+                defilerVers(items[actif]);
                 input.setAttribute('aria-activedescendant', items[actif].id);
             } else {
                 input.removeAttribute('aria-activedescendant');
+            }
+        }
+
+        // Fait défiler la liste seule jusqu'à l'élément (scrollIntoView déplaçait aussi la page).
+        function defilerVers(li) {
+            const haut = li.offsetTop;
+            const bas = haut + li.offsetHeight;
+            if (haut < liste.scrollTop) {
+                liste.scrollTop = haut;
+            } else if (bas > liste.scrollTop + liste.clientHeight) {
+                liste.scrollTop = bas - liste.clientHeight;
             }
         }
 
