@@ -86,12 +86,12 @@ final class CardEditeurController extends AbstractController
 
         // Préremplissage depuis la fiche d'une œuvre (?oeuvre=id&rarete=id).
         if (!$request->isMethod('POST')) {
-            $oeuvre = $request->query->getInt('oeuvre') ? $this->em->getRepository($type->titleClass())->find($request->query->getInt('oeuvre')) : null;
+            $oeuvre = (int) $request->query->get('oeuvre') ? $this->em->getRepository($type->titleClass())->find((int) $request->query->get('oeuvre')) : null;
             if ($oeuvre !== null) {
                 $carte->{'set' . ucfirst($type->titleProperty())}($oeuvre);
             }
-            if (in_array($request->query->getInt('rarete'), $raretes, false)) {
-                $carte->setRarity($this->em->getRepository(Rarities::class)->find($request->query->getInt('rarete')));
+            if (in_array((int) $request->query->get('rarete'), $raretes, false)) {
+                $carte->setRarity($this->em->getRepository(Rarities::class)->find((int) $request->query->get('rarete')));
             }
         }
         $form = $this->createForm(CardEditeurType::class, $carte, [

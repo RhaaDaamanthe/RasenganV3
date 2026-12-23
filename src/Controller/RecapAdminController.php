@@ -23,15 +23,15 @@ class RecapAdminController extends AbstractController
     public function index(Request $request, RecapAnnuel $recap, EntityManagerInterface $em): Response
     {
         $annees = $recap->annees();
-        $annee = $request->query->getInt('annee', $annees[0]);
+        $annee = (int) ($request->query->get('annee') ?: $annees[0]);
         if (!in_array($annee, $annees, true)) {
             $annee = $annees[0];
         }
 
         $joueurs = $em->getRepository(User::class)->findBy([], ['pseudo' => 'ASC']);
         $joueur = null;
-        if ($request->query->getInt('joueur') > 0) {
-            $joueur = $em->getRepository(User::class)->find($request->query->getInt('joueur'));
+        if ((int) $request->query->get('joueur') > 0) {
+            $joueur = $em->getRepository(User::class)->find((int) $request->query->get('joueur'));
         }
 
         return $this->render('admin/recap.html.twig', [

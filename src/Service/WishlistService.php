@@ -18,6 +18,32 @@ class WishlistService
     }
 
     /**
+     * Joueurs (autres que $sauf) qui ont cette carte dans leur wishlist, par pseudo.
+     * Sert à les prévenir sur Discord quand elle drop chez quelqu'un d'autre.
+     *
+     * @return list<User>
+     */
+    public function joueursQuiVeulent(CardAnime|CardFilm|CardJeu $card, ?User $sauf = null): array
+    {
+        $propriete = match (true) {
+            $card instanceof CardAnime => 'wishlistCardAnimes',
+            $card instanceof CardFilm => 'wishlistCardFilms',
+            default => 'wishlistCardJeus',
+        };
+
+        $qb = $this->em->getRepository(User::class)->createQueryBuilder('u')
+            ->join('u.' . $propriete, 'c')
+            ->where('c = :carte')
+            ->setParameter('carte', $card)
+            ->orderBy('u.pseudo', 'ASC');
+        if ($sauf !== null) {
+            $qb->andWhere('u != :sauf')->setParameter('sauf', $sauf);
+        }
+
+        return $qb->getQuery()->getResult();
+    }
+
+    /**
      * Retire une carte de la wishlist du joueur, quelle que soit sa famille.
      */
     public function removeCardFromWishlist(User $user, CardAnime|CardFilm|CardJeu $card): void

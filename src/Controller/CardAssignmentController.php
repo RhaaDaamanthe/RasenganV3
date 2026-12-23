@@ -97,7 +97,7 @@ class CardAssignmentController extends AbstractController
 
         $search = trim((string) $request->query->get('search', ''));
         $filtre = in_array($request->query->get('filtre'), ['nouvelles', 'wishlist', 'stock'], true) ? $request->query->get('filtre') : null;
-        $rarete = $request->query->getInt('rarete') ?: null;
+        $rarete = (int) $request->query->get('rarete') ?: null;
         $limit = 30;
 
         $possession = sprintf('SELECT %%s FROM %s %%s WHERE %%s.%s = c', $type->userCardClass(), $type->cardProperty());
@@ -126,7 +126,7 @@ class CardAssignmentController extends AbstractController
 
         $totalCards = (int) (clone $qb)->select('count(c.id)')->getQuery()->getSingleScalarResult();
         $totalPages = max(1, (int) ceil($totalCards / $limit));
-        $page = min(max(1, $request->query->getInt('page', 1)), $totalPages);
+        $page = min(max(1, (int) ($request->query->get('page') ?: 1)), $totalPages);
 
         $cards = $qb->addSelect('t')
             ->orderBy('r.id', 'DESC')

@@ -62,6 +62,7 @@ class CardAttributionService
                 $card->getRarity()?->getLibelle() ?? '',
                 CardType::fromCard($card)->discordLabel(),
                 $card->getImagePath(),
+                $this->wishlistService->joueursQuiVeulent($card), // receveur compris : il est aussi notifié
             );
         }
 

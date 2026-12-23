@@ -60,11 +60,25 @@
                         {% for entree in liste %}
                             {% set card = entree.carte %}
                             {% set image %}<img src="{{ card.imagePath ? asset(card.imagePath) : asset('images/placeholder.svg') }}" alt="{{ card.nom }}" title="{{ card.nom }}" loading="lazy" data-zoom>{% endset %}
-                            {% if entree.oeuvre %}
-                                <a class="nouv-carte nouv-r{{ card.rarity.id }}" href="{{ path('app_catalogue_' ~ entree.type.value ~ '_cards', {id: entree.oeuvre.id}) }}">{{ image }}</a>
-                            {% else %}
-                                <div class="nouv-carte nouv-r{{ card.rarity.id }}">{{ image }}</div>
-                            {% endif %}
+                            {% set famille_carte = entree.type.value %}
+                            <div class="nouv-case">
+                                {% if entree.oeuvre %}
+                                    <a class="nouv-carte nouv-r{{ card.rarity.id }}" href="{{ path('app_catalogue_' ~ famille_carte ~ '_cards', {id: entree.oeuvre.id}) }}">{{ image }}</a>
+                                {% else %}
+                                    <div class="nouv-carte nouv-r{{ card.rarity.id }}">{{ image }}</div>
+                                {% endif %}
+                                {% if app.user and card.id not in ownedIds[famille_carte] %}
+                                    {% set en_wishlist = card.id in wishlistedIds[famille_carte] %}
+                                    <button type="button"
+                                            class="wishlist-btn{% if en_wishlist %} active{% endif %}"
+                                            data-id="{{ card.id }}"
+                                            data-type="{{ famille_carte }}"
+                                            data-csrf="{{ csrf_token('wishlist-toggle') }}"
+                                            title="Ajouter à ma wishlist">{{ en_wishlist ? '♥' : '♡' }}</button>
+                                {% elseif app.user %}
+                                    <span class="badge-possedee" title="Tu possèdes cette carte"><i class="fa-solid fa-check"></i></span>
+                                {% endif %}
+                            </div>
                         {% endfor %}
                     </div>
                 </section>
@@ -84,4 +98,9 @@
         {% endif %}
         </div>
     </main>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script src="{{ asset('js/wishlist_toggle.js') }}"></script>
 {% endblock %}
