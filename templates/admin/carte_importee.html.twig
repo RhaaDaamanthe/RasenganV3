@@ -1,0 +1,116 @@
+{#
+    Import (création) ou modification d'une carte déjà montée, pour les trois familles.
+    Variables : type, carte, form, nouvelle (bool), champ_titre (anime / film / jeu).
+#}
+{% extends 'admin/_page_famille.html.twig' %}
+
+{% block title %}{{ nouvelle ? 'Importer une carte' : 'Modifier ' ~ carte.nom }} · {{ famille_admin(type).nom }}{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('css/card_editor.css') }}" />
+{% endblock %}
+
+{% block ariane %}<span>›</span><a href="{{ path('app_card_' ~ type ~ '_index') }}">Cartes</a><span>›</span><b>{{ nouvelle ? 'Importer une carte' : carte.nom }}</b>{% endblock %}
+{% block titre %}{{ nouvelle ? 'Importer une carte ' ~ famille_admin(type).oeuvre ~ ' déjà montée' : 'Modifier « ' ~ carte.nom ~ ' »' }}{% endblock %}
+{% block actions %}
+    {% if nouvelle %}<a class="ap-btn ap-btn-blanc" href="{{ path('app_card_' ~ type ~ '_editeur_new') }}">Créer avec l'éditeur</a>{% endif %}
+{% endblock %}
+
+{% block contenu %}
+{{ form_start(form, {'attr': {'enctype': 'multipart/form-data'}}) }}
+    <div class="ap-editeur">
+        <div class="editeur-champs">
+            {% if not form.vars.valid %}<div class="ap-panneau">{{ form_errors(form) }}</div>{% endif %}
+
+            <section class="ap-panneau ap-champs">
+                <p class="ap-etiquette">1 · Identité</p>
+                {{ form_row(form.nom) }}
+                <div>
+                    {{ form_label(form[champ_titre]) }}
+                    {{ form_widget(form[champ_titre]) }}
+                    <span class="ap-aide">Recherche aussi par surnom (ex. « SNK »).</span>
+                    {{ form_errors(form[champ_titre]) }}
+                </div>
+            </section>
+
+            <section class="ap-panneau ap-champs">
+                <p class="ap-etiquette">2 · Rareté</p>
+                <div>
+                    <label>Rareté</label>
+                    {{ form_widget(form.rarity, {attr: {hidden: 'hidden'}}) }}
+                    <div class="ap-pastilles" data-pilote="{{ form.rarity.vars.id }}">
+                        {% for choix in form.rarity.vars.choices %}
+                            <button type="button" class="ap-pastille ap-pastille-rarete r{{ choix.value }}" data-valeur="{{ choix.value }}"><i class="pt"></i>{{ choix.label }}</button>
+                        {% endfor %}
+                    </div>
+                    <span class="ap-aide">Le tirage de la carte suit la rareté choisie.</span>
+                    {{ form_errors(form.rarity) }}
+                </div>
+                {{ form_row(form.evenement) }}
+                {% include '_evenements_datalist.html.twig' %}
+            </section>
+
+            <section class="ap-panneau ap-champs">
+                <p class="ap-etiquette">3 · Image et description</p>
+                <label class="ap-depot">
+                    <i class="fa-regular fa-image"></i>
+                    <span>
+                        <b data-depot-nom>{{ nouvelle ? 'Choisir l\'image de la carte' : 'Remplacer l\'image de la carte' }}</b>
+                        <small>Carte déjà montée · JPG, PNG ou WEBP, 20 Mo max.{% if not nouvelle %} Laisser vide pour garder l'image actuelle.{% endif %}</small>
+                    </span>
+                    {{ form_widget(form.imagePath) }}
+                </label>
+                {{ form_errors(form.imagePath) }}
+                {{ form_row(form.description, {attr: {rows: 3}}) }}
+            </section>
+
+            {{ form_rest(form) }}
+        </div>
+
+        <aside class="ap-panneau ap-apercu">
+            <p class="ap-etiquette">Aperçu</p>
+            <div class="ap-import-apercu">
+                <img data-apercu{% if carte.imagePath %} src="{{ asset(carte.imagePath) }}"{% else %} hidden{% endif %} alt="Aperçu de la carte">
+                <div class="editeur-vide" data-apercu-vide{% if carte.imagePath %} hidden{% endif %}>
+                    <i class="fas fa-image"></i>
+                    <span>Choisis l'image<br>pour voir l'aperçu</span>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <div class="ap-panneau ap-barre-bas">
+        {% if not nouvelle %}
+            <button class="ap-btn ap-btn-danger" type="submit" form="suppression-carte" style="margin-right: auto">Supprimer</button>
+        {% endif %}
+        <a class="ap-btn ap-btn-doux" href="{{ path('app_card_' ~ type ~ '_index') }}">Annuler</a>
+        <button class="ap-btn" type="submit">{{ nouvelle ? 'Importer la carte' : 'Enregistrer' }}</button>
+    </div>
+{{ form_end(form) }}
+
+{% if not nouvelle %}
+    <form id="suppression-carte" method="post" action="{{ path('app_card_' ~ type ~ '_delete', {id: carte.id}) }}" onsubmit="return confirm('Supprimer définitivement cette carte ?');" hidden>
+        <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ carte.id) }}">
+    </form>
+{% endif %}
+
+<script>
+    // Nom et aperçu de l'image choisie.
+    document.querySelector('.ap-depot input[type="file"]')?.addEventListener('change', e => {
+        const fichier = e.target.files[0];
+        if (!fichier) return;
+        document.querySelector('[data-depot-nom]').textContent = fichier.name;
+        const img = document.querySelector('[data-apercu]');
+        img.src = URL.createObjectURL(fichier);
+        img.hidden = false;
+        document.querySelector('[data-apercu-vide]').hidden = true;
+    });
+</script>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script src="{{ asset('js/select_recherche.js') }}"></script>
+    <script src="{{ asset('js/pastilles_select.js') }}"></script>
+{% endblock %}
