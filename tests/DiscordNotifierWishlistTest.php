@@ -13,8 +13,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Drop d'une carte que d'autres joueurs ont en wishlist : ils sont nommés dans l'embed et
- * mentionnés dans le contenu (seule une mention à la création d'un message notifie).
+ * Drop d'une carte que des joueurs ont en wishlist : ils sont nommés dans l'embed ; seul le
+ * receveur est mentionné en haut du message, et le regroupement des drops est inchangé.
  */
 class DiscordNotifierWishlistTest extends TestCase
 {
@@ -41,34 +41,30 @@ class DiscordNotifierWishlistTest extends TestCase
         );
     }
 
-    public function testLesJoueursQuiVeulentLaCarteSontMentionnes(): void
+    public function testLesJoueursQuiVeulentLaCarteSontNommesDansLEmbed(): void
     {
         $alice = (new User())->setPseudo('Alice')->setDiscordId('111');
         $bob = (new User())->setPseudo('Bob')->setDiscordId('222');
-        $carla = (new User())->setPseudo('Carla'); // sans discordId : nommée, pas mentionnée
+        $carla = (new User())->setPseudo('Carla'); // sans discordId : pseudo en gras
 
         $this->notifier->notifyDrop($alice, 'Naruto', 'Naruto', 'Rares', 'Anime', null, [$bob, $carla]);
 
         $body = $this->requetes[0]['body'];
-        self::assertSame('<@111> <@222>', $body['content']);
-        self::assertSame(['111', '222'], $body['allowed_mentions']['users']);
+        self::assertSame('<@111>', $body['content'], 'Seul le receveur est mentionné en haut du message.');
 
         $champ = end($body['embeds'][0]['fields']);
         self::assertSame('💖 Dans la wishlist de', $champ['name']);
         self::assertSame('<@222>, **Carla**', $champ['value']);
     }
 
-    public function testUneCarteVoulueOuvreUnNouveauMessage(): void
+    public function testLeRegroupementDesDropsEstInchange(): void
     {
         $alice = (new User())->setPseudo('Alice')->setDiscordId('111');
         $bob = (new User())->setPseudo('Bob')->setDiscordId('222');
 
         $this->notifier->notifyDrop($alice, 'Naruto', 'Naruto', 'Communes', 'Anime', null);
         $this->notifier->notifyDrop($alice, 'Sasuke', 'Naruto', 'Communes', 'Anime', null, [$bob]);
-        $this->notifier->notifyDrop($alice, 'Sakura', 'Naruto', 'Communes', 'Anime', null);
 
-        // Sans wishlist, le 3e drop rejoint le message ouvert par le 2e.
-        self::assertSame(['POST', 'POST', 'PATCH'], array_column($this->requetes, 'method'));
-        self::assertStringContainsString('<@222>', $this->requetes[1]['body']['content']);
+        self::assertSame(['POST', 'PATCH'], array_column($this->requetes, 'method'));
     }
 }

@@ -114,7 +114,7 @@ Tests existants :
 - `tests/DiscordNotifierDeferTest.php` — envoi Discord différé à `kernel.terminate`
   pendant une requête HTTP, immédiat en console, ordre des envois conservé ;
 - `tests/DiscordNotifierWishlistTest.php` — drop d'une carte en wishlist :
-  mentions, ligne « Dans la wishlist de », nouveau message plutôt qu'une édition ;
+  ligne « Dans la wishlist de », seul le receveur mentionné, regroupement inchangé ;
 - `tests/DiscordNotifierTradeTest.php` — notifications d'échange : un embed par carte,
   image jointe quand elle existe ;
 - `tests/CardTypeTest.php` — cohérence de l'enum `CardType` avec les entités (les noms de
@@ -249,8 +249,8 @@ carte. Pour du code commun aux trois familles, passer par cet enum plutôt que d
   successifs d'un même joueur en **batch** (`BATCH_TTL` 1800 s, stocké en cache), édite le
   message existant, joint l'image de la carte, mentionne le joueur via son `discordId`,
   couleur d'embed selon la rareté. Si des joueurs (receveur compris) avaient la carte en wishlist, une ligne
-  « 💖 Dans la wishlist de » les nomme et ils sont mentionnés : ce drop ouvre alors toujours un
-  nouveau message (une mention ne notifie pas sur une édition). Les notifications d'échange ajoutent un embed par carte
+  « 💖 Dans la wishlist de » les nomme dans l'embed (mention affichée, sans notification :
+  seul le receveur est mentionné en haut du message). Les notifications d'échange ajoutent un embed par carte
   engagée (image jointe, rareté, catégorie), dans la limite de 10 embeds par message. Câblé
   dans `config/services.yaml` (`$publicDir`, `DISCORD_DROP_WEBHOOK_URL`,
   `DISCORD_TRADE_WEBHOOK_URL`). Pendant une requête HTTP, l'appel au webhook est **différé**

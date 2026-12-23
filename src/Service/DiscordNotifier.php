@@ -52,7 +52,7 @@ class DiscordNotifier
     }
 
     /**
-     * @param list<User> $wishlisteurs joueurs qui avaient la carte en wishlist (receveur compris) : mentionnés
+     * @param list<User> $wishlisteurs joueurs qui avaient la carte en wishlist (receveur compris) : nommés dans l'embed
      */
     public function notifyDrop(
         User $user,
@@ -87,7 +87,8 @@ class DiscordNotifier
         ];
 
         // Joueurs qui avaient la carte en wishlist : nommés dans l'embed (mention cliquable
-        // s'ils ont un discordId) et notifiés via le "content" du message.
+        // s'ils ont un discordId). Pas dans le "content" : seul le receveur y est mentionné,
+        // une mention placée dans un embed s'affiche mais ne notifie pas.
         if ($wishlisteurs !== []) {
             $embed['fields'][] = [
                 'name' => '💖 Dans la wishlist de',
@@ -105,16 +106,14 @@ class DiscordNotifier
         // s'ouvre : on n'édite ainsi jamais autre chose que le dernier message du salon.
         $owner = $this->ownerKey($user, $type);
 
-        $this->defer(function () use ($owner, $user, $embed, $absoluteImagePath, $wishlisteurs): void {
+        $this->defer(function () use ($owner, $user, $embed, $absoluteImagePath): void {
             try {
                 $batch = $this->loadBatch($owner);
 
-                // Une mention ne notifie qu'à la création d'un message (pas sur une édition) :
-                // une carte voulue par d'autres ouvre donc toujours un nouveau message.
-                if ($batch !== null && $wishlisteurs === [] && \count($batch['embeds']) < self::MAX_EMBEDS) {
+                if ($batch !== null && \count($batch['embeds']) < self::MAX_EMBEDS) {
                     $this->appendToBatch($owner, $user, $batch, $embed, $absoluteImagePath);
                 } else {
-                    $this->startBatch($owner, $user, $embed, $absoluteImagePath, $wishlisteurs);
+                    $this->startBatch($owner, $user, $embed, $absoluteImagePath);
                 }
             } catch (\Throwable $e) {
                 // Un souci Discord (rate limit, réseau, webhook invalide) ne doit jamais faire échouer l'attribution de carte.
@@ -347,17 +346,14 @@ class DiscordNotifier
      *
      * @param array<string, mixed> $embed
      */
-    /**
-     * @param list<User> $wishlisteurs mentionnés en plus du joueur
-     */
-    private function startBatch(string $owner, User $user, array $embed, ?string $absoluteImagePath, array $wishlisteurs = []): void
+    private function startBatch(string $owner, User $user, array $embed, ?string $absoluteImagePath): void
     {
         $filename = $absoluteImagePath ? $this->attachmentName(0, $absoluteImagePath) : null;
         if ($filename !== null) {
             $embed['image'] = ['url' => 'attachment://' . $filename];
         }
 
-        $payload = ['embeds' => [$embed]] + $this->mentionPayload([$user, ...$wishlisteurs]);
+        $payload = ['embeds' => [$embed]] + $this->mentionPayload($user);
 
         // wait=true force Discord à renvoyer le message créé, dont on a besoin pour l'éditer ensuite.
         $message = $this->request('POST', $this->webhookUrl . '?wait=true', $payload, $filename !== null ? [$filename => $absoluteImagePath] : []);
