@@ -51,6 +51,9 @@ class DiscordNotifier
     ) {
     }
 
+    /**
+     * @param list<User> $wishlisteurs joueurs qui avaient la carte en wishlist (receveur compris) : mentionnés
+     */
     public function notifyDrop(
         User $user,
         string $cardName,
@@ -58,6 +61,7 @@ class DiscordNotifier
         string $rarity,
         string $type,
         ?string $imagePath,
+        array $wishlisteurs = [],
     ): void {
         if (!$this->webhookUrl) {
             return;
@@ -82,20 +86,35 @@ class DiscordNotifier
             ],
         ];
 
+        // Joueurs qui avaient la carte en wishlist : nommés dans l'embed (mention cliquable
+        // s'ils ont un discordId) et notifiés via le "content" du message.
+        if ($wishlisteurs !== []) {
+            $embed['fields'][] = [
+                'name' => '💖 Dans la wishlist de',
+                'value' => implode(', ', array_map(
+                    fn (User $u) => $u->getDiscordId() ? \sprintf('<@%s>', $u->getDiscordId()) : '**' . $u->getPseudo() . '**',
+                    $wishlisteurs,
+                )),
+                'inline' => false,
+            ];
+        }
+
         // Les drops s'accumulent dans un même message tant qu'il s'agit du même
         // joueur et du même type. Dès qu'on attribue à quelqu'un d'autre (ou qu'on
         // passe des animes aux films), le message précédent est clos et un nouveau
         // s'ouvre : on n'édite ainsi jamais autre chose que le dernier message du salon.
         $owner = $this->ownerKey($user, $type);
 
-        $this->defer(function () use ($owner, $user, $embed, $absoluteImagePath): void {
+        $this->defer(function () use ($owner, $user, $embed, $absoluteImagePath, $wishlisteurs): void {
             try {
                 $batch = $this->loadBatch($owner);
 
-                if ($batch !== null && \count($batch['embeds']) < self::MAX_EMBEDS) {
+                // Une mention ne notifie qu'à la création d'un message (pas sur une édition) :
+                // une carte voulue par d'autres ouvre donc toujours un nouveau message.
+                if ($batch !== null && $wishlisteurs === [] && \count($batch['embeds']) < self::MAX_EMBEDS) {
                     $this->appendToBatch($owner, $user, $batch, $embed, $absoluteImagePath);
                 } else {
-                    $this->startBatch($owner, $user, $embed, $absoluteImagePath);
+                    $this->startBatch($owner, $user, $embed, $absoluteImagePath, $wishlisteurs);
                 }
             } catch (\Throwable $e) {
                 // Un souci Discord (rate limit, réseau, webhook invalide) ne doit jamais faire échouer l'attribution de carte.
@@ -328,14 +347,17 @@ class DiscordNotifier
      *
      * @param array<string, mixed> $embed
      */
-    private function startBatch(string $owner, User $user, array $embed, ?string $absoluteImagePath): void
+    /**
+     * @param list<User> $wishlisteurs mentionnés en plus du joueur
+     */
+    private function startBatch(string $owner, User $user, array $embed, ?string $absoluteImagePath, array $wishlisteurs = []): void
     {
         $filename = $absoluteImagePath ? $this->attachmentName(0, $absoluteImagePath) : null;
         if ($filename !== null) {
             $embed['image'] = ['url' => 'attachment://' . $filename];
         }
 
-        $payload = ['embeds' => [$embed]] + $this->mentionPayload($user);
+        $payload = ['embeds' => [$embed]] + $this->mentionPayload([$user, ...$wishlisteurs]);
 
         // wait=true force Discord à renvoyer le message créé, dont on a besoin pour l'éditer ensuite.
         $message = $this->request('POST', $this->webhookUrl . '?wait=true', $payload, $filename !== null ? [$filename => $absoluteImagePath] : []);
@@ -410,17 +432,23 @@ class DiscordNotifier
      *
      * @return array<string, mixed>
      */
-    private function mentionPayload(?User $user): array
+    private function mentionPayload(User|array|null $users): array
     {
-        $discordId = $user?->getDiscordId();
+        $ids = [];
+        foreach (\is_array($users) ? $users : [$users] as $user) {
+            if ($user?->getDiscordId()) {
+                $ids[] = $user->getDiscordId();
+            }
+        }
+        $ids = array_values(array_unique($ids));
 
-        if (!$discordId) {
+        if ($ids === []) {
             return [];
         }
 
         return [
-            'content' => \sprintf('<@%s>', $discordId),
-            'allowed_mentions' => ['parse' => [], 'users' => [$discordId]],
+            'content' => implode(' ', array_map(fn (string $id) => \sprintf('<@%s>', $id), $ids)),
+            'allowed_mentions' => ['parse' => [], 'users' => $ids],
         ];
     }
 

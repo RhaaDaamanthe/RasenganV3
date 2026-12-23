@@ -40,7 +40,7 @@ trait OeuvreAdminTrait
             default => $qb->orderBy('o.nom', 'ASC'),
         };
 
-        $oeuvres = $paginator->paginate($qb->getQuery(), $request->query->getInt('page', 1), self::OEUVRES_PAR_PAGE, ['wrap-queries' => true]);
+        $oeuvres = $paginator->paginate($qb->getQuery(), (int) ($request->query->get('page') ?: 1), self::OEUVRES_PAR_PAGE, ['wrap-queries' => true]);
         $ids = array_map(fn ($o) => $o->getId(), iterator_to_array($oeuvres));
 
         $classe = $type->titleClass();

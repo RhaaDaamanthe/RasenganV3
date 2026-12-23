@@ -82,9 +82,9 @@ final class CardController extends AbstractController
     {
         $filtres = [
             'q' => trim((string) $request->query->get('q', '')),
-            'oeuvre' => $request->query->getInt('oeuvre') ?: null,
+            'oeuvre' => (int) $request->query->get('oeuvre') ?: null,
             'origine' => in_array($request->query->get('origine'), ['editeur', 'montee'], true) ? $request->query->get('origine') : null,
-            'rarete' => $request->query->getInt('rarete') ?: null,
+            'rarete' => (int) $request->query->get('rarete') ?: null,
             'epuise' => $request->query->getBoolean('epuise'),
         ];
 
@@ -123,7 +123,7 @@ final class CardController extends AbstractController
 
         $total = (int) (clone $qb)->select('COUNT(c.id)')->getQuery()->getSingleScalarResult();
         $pages = max(1, (int) ceil($total / self::CARTES_PAR_PAGE));
-        $page = min(max(1, $request->query->getInt('page', 1)), $pages);
+        $page = min(max(1, (int) ($request->query->get('page') ?: 1)), $pages);
 
         $cartes = $qb->addSelect('t')
             ->orderBy('c.id', 'DESC')

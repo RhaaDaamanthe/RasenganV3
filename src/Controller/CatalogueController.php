@@ -43,7 +43,7 @@ class CatalogueController extends AbstractController
     public function nouveautes(Request $request): Response
     {
         $jours = $this->joursDAjout();
-        $page = min(max(1, $request->query->getInt('page', 1)), max(1, count($jours)));
+        $page = min(max(1, (int) ($request->query->get('page') ?: 1)), max(1, count($jours)));
         $jour = $jours[$page - 1] ?? null;
 
         $cartes = [];
@@ -103,6 +103,15 @@ class CatalogueController extends AbstractController
             'nbCartes' => count($cartes),
             'parFamille' => $parFamille,
             'parRarete' => $parRarete,
+            // Cœur wishlist : ids en wishlist et ids possédés, par famille.
+            'wishlistedIds' => array_combine(
+                array_map(fn (CardType $t) => $t->value, CardType::cases()),
+                array_map(fn (CardType $t) => $this->getWishlistedIds($t), CardType::cases()),
+            ),
+            'ownedIds' => array_combine(
+                array_map(fn (CardType $t) => $t->value, CardType::cases()),
+                array_map(fn (CardType $t) => $this->getOwnedIds($t), CardType::cases()),
+            ),
             'page' => $page,
             'nbPages' => count($jours),
             // Page 1 = jour le plus récent : « plus récent » = page - 1, « plus ancien » = page + 1.
@@ -220,7 +229,7 @@ class CatalogueController extends AbstractController
      */
     private function renderCards(Request $request, CardType $type, Anime|Film|Jeu|null $title = null): Response
     {
-        $page = max(1, $request->query->getInt('page', 1));
+        $page = max(1, (int) ($request->query->get('page') ?: 1));
 
         // Récupération des paramètres de recherche et filtrage
         $search = $request->query->get('search', '');
