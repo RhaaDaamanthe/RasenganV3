@@ -1720,7 +1720,7 @@ body:has(.adm-accueil) {
 .rcp-rarete b { text-align: right; }
 .rcp-barre { height: 10px; background: #f1f5f9; border-radius: 6px; overflow: hidden; }
 .rcp-barre i { display: block; height: 100%; background: var(--r); border-radius: 6px; }
-.rcp-r1 { --r: #9ca3af; } .rcp-r2 { --r: #3b82f6; } .rcp-r3 { --r: #a855f7; }
+.rcp-r1 { --r: #22c55e; } .rcp-r2 { --r: #3b82f6; } .rcp-r3 { --r: #a855f7; }
 .rcp-r4 { --r: #f59e0b; } .rcp-r5 { --r: #ef4444; } .rcp-r6 { --r: #10b981; }
 
 .rcp-faits {

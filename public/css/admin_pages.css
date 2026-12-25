@@ -29,7 +29,7 @@ body:has(.ap) {
 .ap-jeu  { --c: #6d28d9; --c1: #7c3aed; --c2: #4c1d95; --cbg: #f4efff; --cbd: #ddd6fe; }
 
 /* Raretés : --r */
-.r1 { --r: #6b7280; --rbg: #f3f4f6; }
+.r1 { --r: #16a34a; --rbg: #f0fdf4; }
 .r2 { --r: #2563eb; --rbg: #eff6ff; }
 .r3 { --r: #7c3aed; --rbg: #f5f3ff; }
 .r4 { --r: #d97706; --rbg: #fffbeb; }
@@ -359,7 +359,7 @@ body:has(.ap) {
     display: inline-grid; place-items: center; width: 24px; height: 24px;
     border-radius: 7px; background: var(--cbg); color: var(--c); font-size: .8rem;
 }
-.ap .wheel-rarity-tag { font-size: .74rem; padding: 2px 9px; border-radius: 999px; }
+.ap .wheel-rarity-tag { background: var(--r, #ff8c00); font-size: .74rem; padding: 2px 9px; border-radius: 999px; }
 .ap .wheel-viewport { border-radius: 12px; background: #1f2937; }
 .ap .btn.btn-action { background: var(--c); color: #fff; border: 0; border-radius: 9px; }
 .ap .btn.btn-secondary { background: var(--cbg); color: var(--c); border: 1px solid var(--cbd); border-radius: 9px; }
