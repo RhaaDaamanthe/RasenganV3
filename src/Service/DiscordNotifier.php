@@ -76,14 +76,9 @@ class DiscordNotifier
         }
 
         $embed = [
-            'title' => $cardName,
             'description' => \sprintf('🎁 **%s** a obtenu une nouvelle carte !', $user->getPseudo()),
             'color' => $this->colorForRarity($rarity),
-            'fields' => [
-                ['name' => 'Catégorie', 'value' => $category, 'inline' => true],
-                ['name' => 'Rareté', 'value' => $rarity, 'inline' => true],
-                ['name' => 'Type', 'value' => $type, 'inline' => true],
-            ],
+            // Ni titre ni champs Catégorie / Rareté / Type : l'image de la carte les affiche déjà.
         ];
 
         // Joueurs qui avaient la carte en wishlist : nommés dans l'embed (mention cliquable
